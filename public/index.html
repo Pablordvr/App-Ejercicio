@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0d0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Entreno">
+<title>Entreno</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#0d0d0f;--card:#18181c;--card2:#222228;--line:#2c2c33;--txt:#f2f2f5;--mut:#8d8d98;--acc:#2f8cff;--ok:#2ecc71;--warn:#f5a623;--bad:#ff5a5f;--r:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:rgba(13,13,15,.92);backdrop-filter:blur(10px);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+header h1{font-size:19px;margin:0;flex:1}
+main{padding:14px 14px 30px;max-width:720px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:6;background:#121215;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav a{flex:1;text-align:center;padding:8px 0 7px;color:var(--mut);text-decoration:none;font-size:11px}
+nav a .i{display:block;font-size:20px;line-height:24px}
+nav a.on{color:var(--acc)}
+.card{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:10px}
+.sp{flex:1}
+.mut{color:var(--mut)}.sm{font-size:13px}.xs{font-size:11px}
+.b{font-weight:600}
+h2{font-size:17px;margin:4px 0 10px}h3{font-size:15px;margin:0 0 6px}
+button,.btn{background:var(--card2);color:var(--txt);border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer}
+.btn-p{background:var(--acc);color:#fff}.btn-d{background:#3a1f22;color:var(--bad)}.btn-ok{background:var(--ok);color:#06210f}
+.btn-s{padding:6px 10px;font-size:13px}.btn-w{width:100%}
+.ib{background:none;padding:6px;font-size:18px}
+input,select,textarea{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;width:100%}
+textarea{min-height:60px}
+.stats{display:flex;gap:18px;margin:8px 0}
+.stats div span{display:block;font-size:12px;color:var(--mut)}
+.chip{display:inline-block;padding:5px 10px;border-radius:20px;background:var(--card2);font-size:13px;margin:0 6px 6px 0;cursor:pointer}
+.chip.on{background:var(--acc);color:#fff}
+.list .it{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.list .it:last-child{border-bottom:0}
+.av{width:38px;height:38px;border-radius:50%;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:16px;flex:none}
+table.sets{width:100%;border-collapse:collapse;margin-top:6px}
+table.sets th{font-size:11px;color:var(--mut);font-weight:600;text-align:center;padding:4px}
+table.sets td{padding:3px;text-align:center}
+table.sets input{padding:7px 4px;text-align:center}
+table.sets tr.done td{background:rgba(46,204,113,.12)}
+.stype{width:34px;height:32px;border-radius:8px;background:var(--card2);display:inline-flex;align-items:center;justify-content:center;font-weight:700;cursor:pointer}
+.stype.W{color:var(--warn)}.stype.F{color:var(--bad)}.stype.D{color:#b48cff}.stype.R{color:#4fc3f7}.stype.M{color:#ff8a65}
+.card.ss{border-left:3px solid #b48cff}.sslab{font-size:12px;color:#b48cff;font-weight:700;margin-bottom:4px}
+.badge{display:inline-block;min-width:17px;height:17px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;line-height:17px;text-align:center;padding:0 4px;margin-left:4px}
+.ach{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;background:var(--card2)}.ach.off{opacity:.35}.ach i{font-size:22px}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.photos img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;cursor:pointer}
+#wbar{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:7;background:#13283f;border:1px solid #23466d;color:#fff;border-radius:14px;padding:8px 10px 8px 14px;display:none;align-items:center;gap:10px;max-width:700px;margin:0 auto;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+#wbar .sp{min-width:0}#wbar .n{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}#wbar .t{font-size:12px;color:var(--mut)}
+#wbar .go{background:var(--acc);color:#fff;border-radius:10px;padding:7px 12px;font-weight:700;font-size:14px}
+body.hasbar #rest{bottom:calc(136px + env(safe-area-inset-bottom))}body.hasbar main{padding-bottom:80px}
+body.w #wbar{left:250px;right:20px;bottom:20px}body.w.hasbar #rest{bottom:80px}
+.chk{width:34px;height:32px;border-radius:8px;background:var(--card2);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+tr.done .chk{background:var(--ok);color:#06210f}
+.prev{font-size:12px;color:var(--mut);cursor:pointer}
+.ex-h{display:flex;align-items:center;gap:8px}
+img.av{object-fit:cover;background:#fff;padding:0;width:46px;height:46px;border-radius:10px}
+.exph{display:flex;gap:6px;margin:-4px 0 10px}.exph img{flex:1;min-width:0;max-height:220px;object-fit:contain;background:#fff;border-radius:10px}
+.ex-h a{color:var(--acc);font-weight:600;text-decoration:none;flex:1}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.modal .box{background:var(--card);width:100%;max-width:720px;max-height:88vh;border-radius:18px 18px 0 0;padding:16px;overflow:auto;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+#rest{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:7;background:var(--acc);color:#fff;border-radius:14px;padding:10px 14px;display:none;align-items:center;gap:10px;font-weight:700;max-width:700px;margin:0 auto}
+#rest button{background:rgba(255,255,255,.2);color:#fff;padding:6px 10px}
+#rest .t{font-size:22px;flex:1}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cal div{padding:7px 0;border-radius:8px;font-size:13px}
+.cal .on{background:var(--acc);color:#fff;font-weight:700}
+.cal .hd{color:var(--mut);font-size:11px}
+.score{font-size:48px;font-weight:800;line-height:1}
+.iss{border-left:3px solid var(--warn);padding:6px 10px;margin:8px 0;background:var(--card2);border-radius:0 8px 8px 0}
+.iss.major{border-color:var(--bad)}.iss.good{border-color:var(--ok)}
+.vwrap{position:relative;background:#000;border-radius:12px;overflow:hidden}
+.vwrap video,.vwrap canvas{width:100%;display:block}
+.vwrap canvas{position:absolute;inset:0;height:100%;pointer-events:none}
+.prog{height:6px;background:var(--card2);border-radius:3px;overflow:hidden;margin:8px 0}
+.prog div{height:100%;background:var(--acc);width:0}
+.tag{font-size:11px;padding:2px 7px;border-radius:6px;background:var(--card2);color:var(--mut)}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+svg text{fill:var(--mut);font-size:10px}
+/* --- Versión web (como hevy.com) --- */
+#side{display:none}
+body.w{padding-bottom:20px}
+body.w nav#nav{display:none}
+body.w #side{display:flex;flex-direction:column;gap:4px;position:fixed;left:0;top:0;bottom:0;width:230px;background:#141417;border-right:1px solid var(--line);padding:18px 12px;z-index:8}
+#side .logo{font-weight:800;font-size:22px;letter-spacing:2px;padding:4px 10px 18px}
+#side a{display:flex;align-items:center;gap:12px;color:var(--txt);text-decoration:none;padding:10px 12px;border-radius:10px;font-weight:600}
+#side a .i{width:22px;text-align:center}
+#side a.on{background:var(--card2);color:var(--acc)}
+#side a.me{border-top:1px solid var(--line);border-radius:0;padding-top:14px}
+body.w header,body.w main{margin-left:230px}
+body.w header{padding:16px 28px;border-bottom:0;background:var(--bg)}
+body.w main{max-width:1100px;padding:6px 28px 30px}
+body.w #rest{left:250px;right:20px;bottom:20px}
+body.w .modal{align-items:center}
+body.w .modal .box{border-radius:18px;max-width:560px}
+.wcols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+.wright{position:sticky;top:70px}
+.wex{display:grid;grid-template-columns:380px minmax(0,1fr);gap:20px;align-items:start}
+.wexl{position:sticky;top:70px;max-height:calc(100vh - 90px);overflow:auto}
+.list .it.sel{background:var(--card2);border-radius:10px;padding-left:8px}
+.panel .btn{text-align:left;text-decoration:none;padding:14px}
+@media (max-width:1000px){.wcols{grid-template-columns:1fr}.wright{position:static}.wex{grid-template-columns:1fr}.wexl{position:static;max-height:none}}
+.toast{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#fff;color:#000;padding:9px 16px;border-radius:20px;font-weight:600;z-index:30;font-size:14px}
+.ic{display:inline-block;width:1.2em;height:1.2em;vertical-align:-.25em;flex:none;background:currentColor;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.ic-home{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3.5 10.5 12 3.5l8.5 7%22/%3E%3Cpath d=%22M5.5 9v11h13V9%22/%3E%3Cpath d=%22M10 20v-5.5h4V20%22/%3E%3C/svg%3E")}
+.ic-dumbbell{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%224.5%22 y=%226%22 width=%224%22 height=%2212%22 rx=%221.2%22/%3E%3Crect x=%2215.5%22 y=%226%22 width=%224%22 height=%2212%22 rx=%221.2%22/%3E%3Cpath d=%22M2 9.5v5M22 9.5v5M8.5 12h7%22/%3E%3C/svg%3E")}
+.ic-clipboard{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%225%22 y=%224.5%22 width=%2214%22 height=%2216.5%22 rx=%222%22/%3E%3Cpath d=%22M9 4.5V3h6v1.5%22/%3E%3Cpath d=%22M8.5 10h7M8.5 13.5h7M8.5 17h4%22/%3E%3C/svg%3E")}
+.ic-video{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%222.5%22 y=%226%22 width=%2213%22 height=%2212%22 rx=%222.2%22/%3E%3Cpath d=%22m15.5 10.5 6-3.5v10l-6-3.5%22/%3E%3C/svg%3E")}
+.ic-user{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%228%22 r=%224%22/%3E%3Cpath d=%22M4 21c.8-4.3 4-6.5 8-6.5s7.2 2.2 8 6.5%22/%3E%3C/svg%3E")}
+.ic-gear{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M21.02 10.17 L21.02 13.83 L18.55 14.17 L18.17 15.10 L19.67 17.08 L17.08 19.67 L15.10 18.17 L14.17 18.55 L13.83 21.02 L10.17 21.02 L9.83 18.55 L8.90 18.17 L6.92 19.67 L4.33 17.08 L5.83 15.10 L5.45 14.17 L2.98 13.83 L2.98 10.17 L5.45 9.83 L5.83 8.90 L4.33 6.92 L6.92 4.33 L8.90 5.83 L9.83 5.45 L10.17 2.98 L13.83 2.98 L14.17 5.45 L15.10 5.83 L17.08 4.33 L19.67 6.92 L18.17 8.90 L18.55 9.83Z%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%223%22/%3E%3C/svg%3E")}
+.ic-target{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%229%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%225%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%221.2%22/%3E%3C/svg%3E")}
+.ic-timer{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2213.5%22 r=%227.5%22/%3E%3Cpath d=%22M12 13.5V9.5M9.5 2.5h5M19 6.5l1.5-1.5%22/%3E%3C/svg%3E")}
+.ic-trophy{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7 4h10v5a5 5 0 0 1-10 0z%22/%3E%3Cpath d=%22M7 6H4v1.5A3.5 3.5 0 0 0 7.5 11M17 6h3v1.5a3.5 3.5 0 0 1-3.5 3.5M12 14v3.5M8 21h8M9.5 17.5h5V21h-5z%22/%3E%3C/svg%3E")}
+.ic-trash{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 6.5h16M9.5 6.5V4h5v2.5%22/%3E%3Cpath d=%22M6 6.5 7 20.5h10l1-14%22/%3E%3Cpath d=%22M10 10.5v6M14 10.5v6%22/%3E%3C/svg%3E")}
+.ic-folder{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z%22/%3E%3C/svg%3E")}
+.ic-plus{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 5v14M5 12h14%22/%3E%3C/svg%3E")}
+.ic-chart{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3.5 3.5v17h17%22/%3E%3Cpath d=%22m7 15 4-4.5 3 3 5.5-6%22/%3E%3C/svg%3E")}
+.ic-ruler{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%222.5%22 y=%228%22 width=%2219%22 height=%228%22 rx=%221.5%22/%3E%3Cpath d=%22M6.5 8v3M10 8v4M13.5 8v3M17 8v4%22/%3E%3C/svg%3E")}
+.ic-calendar{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%223.5%22 y=%225%22 width=%2217%22 height=%2215.5%22 rx=%222%22/%3E%3Cpath d=%22M3.5 10h17M8 3v4M16 3v4%22/%3E%3C/svg%3E")}
+.ic-download{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5%22/%3E%3Cpath d=%22M4 16.5V20h16v-3.5%22/%3E%3C/svg%3E")}
+.ic-upload{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 14.5v-11M7.5 8 12 3.5 16.5 8%22/%3E%3Cpath d=%22M4 16.5V20h16v-3.5%22/%3E%3C/svg%3E")}
+.ic-import{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M14 3.5H6.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V9z%22/%3E%3Cpath d=%22M14 3.5V9h5.5M12 11.5v6M9.5 15l2.5 2.5 2.5-2.5%22/%3E%3C/svg%3E")}
+.ic-undo{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M8.5 5 4 9.5 8.5 14%22/%3E%3Cpath d=%22M4 9.5h10a6 6 0 0 1 0 12h-3%22/%3E%3C/svg%3E")}
+.ic-pencil{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M15.5 4.5 19.5 8.5 8.5 19.5H4.5v-4z%22/%3E%3Cpath d=%22m13 7 4 4%22/%3E%3C/svg%3E")}
+.ic-copy{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%228.5%22 y=%228.5%22 width=%2212%22 height=%2212%22 rx=%222%22/%3E%3Cpath d=%22M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3%22/%3E%3C/svg%3E")}
+.ic-swap{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 9h14M14.5 5.5 18 9l-3.5 3.5%22/%3E%3Cpath d=%22M20 15H6M9.5 11.5 6 15l3.5 3.5%22/%3E%3C/svg%3E")}
+.ic-check{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22m5 12.5 4.5 4.5L19 7.5%22/%3E%3C/svg%3E")}
+.ic-x{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 6l12 12M18 6 6 18%22/%3E%3C/svg%3E")}
+.ic-up{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 19V5M6 11l6-6 6 6%22/%3E%3C/svg%3E")}
+.ic-down{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 5v14M6 13l6 6 6-6%22/%3E%3C/svg%3E")}
+.ic-angle{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 20h16M4 20 14 5%22/%3E%3Cpath d=%22M9 20a5 5 0 0 0-1.5-3.8%22/%3E%3C/svg%3E")}
+.ic-body{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%224.5%22 r=%222%22/%3E%3Cpath d=%22M12 7.5v7M12 14.5l-3 6.5M12 14.5l3 6.5M6.5 10h11%22/%3E%3C/svg%3E")}
+.ic-phone{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%226.5%22 y=%222.5%22 width=%2211%22 height=%2219%22 rx=%222.5%22/%3E%3Cpath d=%22M10.5 18.5h3%22/%3E%3C/svg%3E")}
+.ic-bell{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z%22/%3E%3Cpath d=%22M10 20.5a2.2 2.2 0 0 0 4 0%22/%3E%3C/svg%3E")}.ic-bulb{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M9 17.5h6M10 21h4%22/%3E%3Cpath d=%22M8.5 14.5a6 6 0 1 1 7 0c-.6.5-.9 1.2-.9 2v1h-5.2v-1c0-.8-.3-1.5-.9-2z%22/%3E%3C/svg%3E")}
+.ic-scissors{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%226%22 cy=%226.5%22 r=%222.8%22/%3E%3Ccircle cx=%226%22 cy=%2217.5%22 r=%222.8%22/%3E%3Cpath d=%22M8.3 8.2 20 18M8.3 15.8 20 6%22/%3E%3C/svg%3E")}
+.ic-lock{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect x=%225%22 y=%2210.5%22 width=%2214%22 height=%2210.5%22 rx=%222%22/%3E%3Cpath d=%22M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3%22/%3E%3C/svg%3E")}
+.ic-alert{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 3.5 21.5 20h-19z%22/%3E%3Cpath d=%22M12 10v4.5M12 17.4v.1%22/%3E%3C/svg%3E")}
+.ic-ok{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%229%22/%3E%3Cpath d=%22m8 12.3 2.8 2.8L16.5 9.5%22/%3E%3C/svg%3E")}
+.ic-warn{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%229%22/%3E%3Cpath d=%22M12 7.5v5.5M12 16.4v.1%22/%3E%3C/svg%3E")}
+.ic-info{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%229%22/%3E%3Cpath d=%22M12 11v5.5M12 7.6v.1%22/%3E%3C/svg%3E")}
+.ic-arrow{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4.5 12h15M13.5 6l6 6-6 6%22/%3E%3C/svg%3E")}
+.ic-dots{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%225%22 cy=%2212%22 r=%22.6%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%22.6%22/%3E%3Ccircle cx=%2219%22 cy=%2212%22 r=%22.6%22/%3E%3C/svg%3E")}
+.ic-back{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M15 5l-7 7 7 7%22/%3E%3C/svg%3E")}
+.ib{color:var(--txt)}.ib .ic{width:22px;height:22px}nav a .i .ic{width:24px;height:24px}#side a .i .ic{width:22px;height:22px;vertical-align:-5px}.av .ic{width:55%;height:55%}.chk .ic{width:18px;height:18px}
+.ic-users{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%229%22 cy=%228%22 r=%223.5%22/%3E%3Cpath d=%22M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5%22/%3E%3Cpath d=%22M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c1.9.7 3.1 2.4 3.5 5.2%22/%3E%3C/svg%3E")}
+.ic-link{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2%22/%3E%3Cpath d=%22M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2%22/%3E%3C/svg%3E")}
+.ic-logout{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M14 4h4.5a1.5 1.5 0 0 1 1.5 1.5v13a1.5 1.5 0 0 1-1.5 1.5H14%22/%3E%3Cpath d=%22M10 16.5 5.5 12 10 7.5M5.5 12H15%22/%3E%3C/svg%3E")}
+.ic-share{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 14.5v-11M8 7.5l4-4 4 4%22/%3E%3Cpath d=%22M6.5 11H5v9.5h14V11h-1.5%22/%3E%3C/svg%3E")}
+.ic-key{--m:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%222.2%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%228%22 cy=%2215%22 r=%224%22/%3E%3Cpath d=%22m11 12 8.5-8.5M16.5 6.5l2.5 2.5M14 9l2 2%22/%3E%3C/svg%3E")}
+body.auth header,body.auth #nav,body.auth #side,body.auth #rest,body.auth #wbar{display:none!important}
+body.auth main{margin:0 auto!important;padding:0 18px}
+.authbox{max-width:380px;margin:12vh auto 40px}.authbox .logo{font-weight:800;letter-spacing:3px;font-size:22px}
+.authbox input{margin:4px 0 10px}
+.cue{display:flex;gap:8px;align-items:flex-start;margin-top:8px;padding:9px 11px;background:rgba(255,196,0,.08);border:1px solid rgba(255,196,0,.25);border-radius:10px;font-size:13px;line-height:1.4}.cue .ic{color:#ffc400;margin-top:1px}
+textarea{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:10px;font:inherit;resize:vertical}
+</style>
+</head>
+<body>
+<header><button class="ib" id="back" style="display:none"><i class="ic ic-back"></i></button><h1 id="title">Entreno</h1><div id="hact"></div></header>
+<main id="view"></main>
+<a id="wbar" href="#/entreno"><div class="sp"><span class="n" id="wbarN">Entreno</span><span class="t"><i class="ic ic-timer"></i> <span id="wbarT">0:00</span> · entreno en curso</span></div><span class="go">Continuar</span></a>
+<div id="rest"><span>Descanso</span><span class="t" id="restT">0:00</span><button data-a="restAdd" data-v="-15">-15</button><button data-a="restAdd" data-v="15">+15</button><button data-a="restSkip">Saltar</button></div>
+<nav id="nav">
+<a href="#/inicio" data-n="inicio"><span class="i"><i class="ic ic-home"></i></span>Inicio</a>
+<a href="#/rutinas" data-n="rutinas"><span class="i"><i class="ic ic-dumbbell"></i></span>Entrenamiento</a>
+<a href="#/tecnica" data-n="tecnica"><span class="i"><i class="ic ic-video"></i></span>Técnica IA</a>
+<a href="#/entrenadores" data-n="entrenadores" class="navT" style="display:none"><span class="i"><i class="ic ic-users"></i></span>Entrenadores</a>
+<a href="#/perfil" data-n="perfil"><span class="i"><i class="ic ic-user"></i></span>Perfil</a>
+</nav>
+<aside id="side">
+<div class="logo">ENTRENO</div>
+<a href="#/inicio" data-n="inicio"><span class="i"><i class="ic ic-home"></i></span>Canal</a>
+<a href="#/rutinas" data-n="rutinas"><span class="i"><i class="ic ic-clipboard"></i></span>Rutinas</a>
+<a href="#/ejercicios" data-n="ejercicios"><span class="i"><i class="ic ic-dumbbell"></i></span>Ejercicios</a>
+<a href="#/tecnica" data-n="tecnica"><span class="i"><i class="ic ic-video"></i></span>Técnica IA</a>
+<a href="#/entrenadores" data-n="entrenadores" class="navT" style="display:none"><span class="i"><i class="ic ic-users"></i></span>Entrenadores</a>
+<a href="#/perfil" data-n="perfil"><span class="i"><i class="ic ic-user"></i></span>Perfil</a>
+<a href="#/ajustes" data-n="ajustes"><span class="i"><i class="ic ic-gear"></i></span>Configuración</a>
+<div style="flex:1"></div>
+<a href="#/perfil" class="me"><span class="i"><i class="ic ic-user"></i></span></a>
+</aside>
+<script src="ejercicios.js"></script>
+<script src="imagenes.js"></script>
+<script src="app.js"></script>
+<script src="programa.js"></script>
+<script src="progreso.js"></script>
+<script src="seguimiento.js"></script>
+<script src="tecnica.js"></script>
+
+</body>
+</html>
