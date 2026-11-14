@@ -30,17 +30,19 @@ DATA_DIR=./data PORT=8790 node server.js
 ```
 
 Requiere Node 22.13 o superior (por `node:sqlite`). No hay que instalar nada.
+Variables: `PORT` (80), `DATA_DIR` (`/data`), `PUBLIC_DIR` (`./public`). No hay secretos ni claves que configurar.
 
 ## Pruebas
 
 ```bash
 pip install playwright && playwright install chromium
-# con el servidor arrancado en el puerto 8790 y una carpeta de datos vacía:
-python3 tests/t13.py   # flujo completo de los bloques 2 a 6
-python3 tests/t12.py   # entreno: RIR, volumen, récords, calculadoras, kg/lb
-python3 tests/t10.py   # cuentas, roles e invitaciones
-# sec3.py y sec4.py prueban la seguridad (XSS, límites de login, sesiones) en el puerto 8791
+sh tests/run.sh   # arranca un servidor con base de datos vacía para cada prueba
 ```
+
+- `t10` a `t13`: cuentas e invitaciones, rutinas de entrenador, entreno (RIR, récords, kg/lb) y los bloques 2 a 6.
+- `sec3`, `sec4`: XSS entre cuentas, límites de login y sesiones.
+- `sec5`: URLs y cuerpos mal formados, cabeceras, límites de registro e invitación, contraseña mínima.
+- `sec6`: dos cuentas en el mismo dispositivo no comparten nada en memoria.
 
 ## Despliegue en Easypanel
 
@@ -55,10 +57,16 @@ huecos en pantallas (`EXT.hooks`, por ejemplo `inicioTop`, `editorTop`, `activeI
 
 ## Seguridad
 
-- Contraseñas con scrypt; sesiones con caducidad de 180 días; cambiar la contraseña cierra las demás sesiones.
-- Límite de intentos de login por IP real (detrás del proxy) y por email.
-- CSP estricta, `nosniff`, `no-referrer`, `X-Frame-Options: DENY`, HSTS.
+- Contraseñas con scrypt (mínimo 8 caracteres); sesiones con caducidad de 180 días; cambiar la contraseña cierra las demás sesiones.
+- Límite de 10 intentos cada 10 minutos por IP real (detrás del proxy) y por email: login, registro, códigos de invitación y cambio de contraseña.
+- CSP estricta (solo scripts propios y MediaPipe), `nosniff`, `no-referrer`, `X-Frame-Options: DENY`, HSTS, `Permissions-Policy`.
 - Todo lo que pasa de una cuenta a otra (entrenador ↔ usuario, amigos) se limpia en el servidor y se escapa en el cliente.
 - El usuario decide qué ve su entrenador (historial, medidas, técnica, fotos); el servidor lo aplica.
+
+A tener en cuenta:
+
+- **La primera cuenta que se registra es la de administrador.** Si alguna vez se despliega con el volumen `/data` vacío, regístrate tú antes de compartir el enlace.
+- Un entrenador puede asignarse cualquier usuario (decisión actual); el usuario lo limita con sus ajustes de privacidad.
+- El token de sesión se guarda en `localStorage`: la protección frente a su robo es la CSP y el escapado de todo el contenido.
 
 Ver `PENDIENTE.md` para lo que falta.

@@ -3,8 +3,7 @@
    entreno en otro lugar, generador por cuestionario y validador). Todo funciona en el dispositivo, sin servicios externos. */
 (() => {
 'use strict';
-const A = window.App, X = A.EXT, esc = A.esc, $ = A.$;
-const on = (n, f) => { (X.hooks[n] = X.hooks[n] || []).push(f); };
+const A = window.App, X = A.EXT, { esc, $, on } = A;
 const db = () => A.db;
 
 /* ---------- Biblioteca etiquetada ---------- */
@@ -79,8 +78,9 @@ on('exMenu', () => '<div class="it" data-x="alt"><i class="ic ic-swap"></i> Alte
 
 /* ---------- Superseries ---------- */
 function ssLetter(items, ei) { const seen = []; for (let i = 0; i <= ei; i++) { const s = items[i].ss; if (s && !seen.includes(s)) seen.push(s); } return String.fromCharCode(64 + seen.indexOf(items[ei].ss) + 1); }
-on('ssLabel', (items, ei) => { const it = items[ei]; if (!it.ss) return ''; const first = !items[ei - 1] || items[ei - 1].ss !== it.ss; return `<div class="sslab">${first ? 'Superserie ' + ssLetter(items, ei) : '↳ Superserie ' + ssLetter(items, ei)}</div>`; });
-on('activeItem', (it, ei) => X.hooks.ssLabel[0](A.active.items, ei));
+const ssLabel = (items, ei) => { const it = items[ei]; if (!it.ss) return ''; const first = !items[ei - 1] || items[ei - 1].ss !== it.ss; return `<div class="sslab">${first ? '' : '↳ '}Superserie ${ssLetter(items, ei)}</div>`; };
+on('ssLabel', ssLabel);
+on('activeItem', (it, ei) => ssLabel(A.active.items, ei));
 on('editorItem', (r, it, ei) => {
   const nx = r.items[ei + 1], linked = it.ss && nx && nx.ss === it.ss;
   return (nx ? `<button class="btn-s" data-a="ssLink" data-ei="${ei}" title="Superserie con el siguiente">${linked ? '✂ Separar' : '⇅ Superserie'}</button>` : '') +
@@ -155,7 +155,7 @@ X.actions.previewR = d => {
   const r = db().routines.find(x => x.id === d.id); if (!r) return;
   const m = A.modal(`<div class="row"><h2 class="sp">Así lo verá</h2><button class="ib" data-x="c"><i class="ic ic-x"></i></button></div>
     <div class="sm mut" style="margin-bottom:8px">Rutina de tu entrenador ${esc(A.meName())}. Solo él puede modificarla.</div>${r.notes ? `<div class="cue"><i class="ic ic-bulb"></i><span>${esc(r.notes).replace(/\n/g, '<br>')}</span></div>` : ''}
-    ${r.items.map((it, ei) => { const tl = A.targetLine(it.target), nW = it.sets.filter(s => s.type === 'W').length; return `<div class="card${it.ss ? ' ss' : ''}" style="margin-top:8px">${X.hooks.ssLabel[0](r.items, ei)}<div class="ex-h">${A.thumb(A.exById(it.exId))}<b>${esc(A.exName(it.exId))}</b></div>
+    ${r.items.map((it, ei) => { const tl = A.targetLine(it.target), nW = it.sets.filter(s => s.type === 'W').length; return `<div class="card${it.ss ? ' ss' : ''}" style="margin-top:8px">${ssLabel(r.items, ei)}<div class="ex-h">${A.thumb(A.exById(it.exId))}<b>${esc(A.exName(it.exId))}</b></div>
       <div class="sm" style="margin-top:6px">${nW ? nW + ' de calentamiento · ' : ''}${it.sets.length - nW} series${it.rest !== '' && it.rest != null ? ' · Descanso ' + A.restTxt(it.rest) : ''}</div>
       ${tl ? `<div class="sm" style="color:var(--acc)">Objetivo: ${esc(tl)}</div>` : ''}${it.cue ? `<div class="cue"><i class="ic ic-bulb"></i><span>${esc(it.cue).replace(/\n/g, '<br>')}</span></div>` : ''}</div>`; }).join('')}`);
   m.onclick = e => { if (e.target.closest('[data-x]')) A.closeModal(); };
@@ -185,7 +185,7 @@ X.actions.fMenu = async d => {
     <div class="it" data-x="val"><i class="ic ic-check"></i> <span class="sp">Revisar el programa</span></div>
     ${f !== 'Mis rutinas' ? '<div class="it" data-x="del" style="color:var(--bad)"><i class="ic ic-trash"></i> <span class="sp">Quitar carpeta (las rutinas pasan a Mis rutinas)</span></div>' : ''}</div>`);
   m.onclick = async ev => { const x = ev.target.closest('[data-x]'); if (!x) return; A.closeModal(); const D = db();
-    if (x.dataset.x === 'dup') { const nf = ((await A.askText('Nombre de la copia', f + ' (semana 2)')) || '').trim(); if (!nf) return; if (!D.folders.includes(nf)) D.folders.push(nf); L.forEach(r => { const c = JSON.parse(JSON.stringify(r)); c.id = A.uid(); c.folder = nf; D.routines.push(c); }); A.save(); A.toast('Semana copiada'); A.route(); }
+    if (x.dataset.x === 'dup') { const nf = ((await A.askText('Nombre de la copia', f + ' (semana 2)')) || '').trim(); if (!nf) return; if (!D.folders.includes(nf)) D.folders.push(nf); L.forEach(r => { const c = structuredClone(r); c.id = A.uid(); c.folder = nf; D.routines.push(c); }); A.save(); A.toast('Semana copiada'); A.route(); }
     if (x.dataset.x === 'ren') { const nf = ((await A.askText('Nuevo nombre', f)) || '').trim(); if (!nf || nf === f) return; L.forEach(r => r.folder = nf === 'Mis rutinas' ? '' : nf); D.folders = D.folders.map(y => y === f ? nf : y); A.save(); A.route(); }
     if (x.dataset.x === 'val') { const mm = A.modal(`<h2>Revisión de “${esc(f)}”</h2><div class="sm mut" style="margin-bottom:6px">${L.length} días · series por semana</div>${msHtml(muscleSets(L))}<div style="margin-top:10px">${valHtml(validate(L))}</div><button class="btn btn-w" data-x="c" style="margin-top:12px">Cerrar</button>`); mm.onclick = e => { if (e.target.closest('[data-x]')) A.closeModal(); }; }
     if (x.dataset.x === 'del' && await A.ask(`¿Quitar la carpeta “${f}”? Las rutinas no se borran.`)) { L.forEach(r => r.folder = ''); D.folders = D.folders.filter(y => y !== f); A.save(); A.route(); }
@@ -193,7 +193,7 @@ X.actions.fMenu = async d => {
 };
 
 /* ---------- Entreno exprés y en otro lugar ---------- */
-const clone = x => JSON.parse(JSON.stringify(x));
+const clone = x => structuredClone(x);
 function fitTime(items, min) {
   items = clone(items); const T = min * 60;
   const est = () => items.reduce((a, i) => a + i.sets.length * (40 + (i.rest === '' || i.rest == null ? db().settings.rest : +i.rest)) + 90, 0);
@@ -236,10 +236,10 @@ X.actions.otherPlace = () => {
     <label class="sm mut">Rutina</label><select id="pr">${routineOpts()}</select>
     <label class="sm mut" style="display:block;margin-top:8px">¿Dónde entrenas hoy?</label><select id="pp">${Object.entries(PLACES).filter(([k]) => k !== 'gimnasio').map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('')}</select>
     <div id="po" class="sm" style="margin-top:10px"></div><div class="row" style="margin-top:12px"><button class="btn sp" data-x="c">Cancelar</button><button class="btn btn-p sp" data-x="go">Empezar</button></div>`);
-  const calc = () => { const r = db().routines.find(x => x.id === $('#pr', m).value), a = adaptPlace(r.items, $('#pp', m).value, db().settings.avoid || []);
-    $('#po', m).innerHTML = a.notes.length ? a.notes.map(n => `<div>• ${esc(n)}</div>`).join('') : 'Todos los ejercicios sirven tal cual.'; return { r, a }; };
+  const calc = () => { const r = db().routines.find(x => x.id === $('#pr', m).value), place = $('#pp', m).value, a = adaptPlace(r.items, place, db().settings.avoid || []);
+    $('#po', m).innerHTML = a.notes.length ? a.notes.map(n => `<div>• ${esc(n)}</div>`).join('') : 'Todos los ejercicios sirven tal cual.'; return { r, a, place }; };
   m.addEventListener('change', calc); calc();
-  m.addEventListener('click', e => { const x = e.target.closest('[data-x]'); if (!x) return; if (x.dataset.x === 'c') return A.closeModal(); const { r, a } = calc(); A.closeModal(); A.startWorkout(r.name + ' (' + PLACES[$('#pp', m) ? $('#pp', m).value : 'casa'].label.toLowerCase() + ')', a.items, null); });
+  m.addEventListener('click', e => { const x = e.target.closest('[data-x]'); if (!x) return; if (x.dataset.x === 'c') return A.closeModal(); const { r, a, place } = calc(); A.closeModal(); A.startWorkout(`${r.name} (${PLACES[place].label.toLowerCase()})`, a.items, null); });
 };
 
 /* ---------- Cuestionario y generador de planes ---------- */
@@ -296,6 +296,7 @@ function generate(prof) {
   return out;
 }
 let plan = null, prof = null;
+X.onLogout.push(() => { plan = null; prof = null; });
 X.nav.plan = 'rutinas';
 X.routes.plan = async () => {
   A.setHeader('Crear plan', '#/rutinas');

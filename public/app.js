@@ -4,7 +4,10 @@
 const KEY = 'entreno-db', AKEY = 'entreno-active';
 const $ = (s, el = document) => el.querySelector(s);
 /* Extensiones: los módulos (programa.js, seguimiento.js, progreso.js) se enganchan aquí */
-const EXT = { routes: {}, nav: {}, actions: {}, hooks: {}, exMenu: {}, onFinish: [], onBoot: [] };
+// onBoot: una vez al cargar la app · onLogin: cada vez que entra una cuenta · onLogout: al salir (para vaciar lo que cada módulo guarda en memoria)
+const EXT = { routes: {}, nav: {}, actions: {}, hooks: {}, exMenu: {}, onFinish: [], onBoot: [], onLogin: [], onLogout: [] };
+const on = (n, f) => { (EXT.hooks[n] = EXT.hooks[n] || []).push(f); };
+const fire = L => L.forEach(f => { try { f(); } catch (e) { console.error(e); } });
 const hook = (n, ...a) => (EXT.hooks[n] || []).map(f => { try { return f(...a) || ''; } catch (e) { console.error(e); return ''; } }).join('');
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-3);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -177,7 +180,7 @@ function save() {
 const API = { token: localStorage.getItem('entreno-token'), user: null, trainers: [] };
 try { API.user = JSON.parse(localStorage.getItem('entreno-user')); } catch (e) { API.user = null; }
 if (!API.token) API.user = null;
-let syncT = null, pushing = false, lastTR = 0;
+let syncT = null, pushing = false, lastTR = 0, extBooted = false;
 async function api(p, o = {}) {
   let r;
   try { r = await fetch('/api' + p, { method: o.method || 'GET', headers: Object.assign({ 'Content-Type': 'application/json' }, API.token ? { Authorization: 'Bearer ' + API.token } : {}), body: o.body ? JSON.stringify(o.body) : undefined }); }
@@ -200,6 +203,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 function logoutLocal() {
   API.token = null; API.user = null; API.trainers = [];
   localStorage.removeItem('entreno-token'); localStorage.removeItem('entreno-user');
+  fire(EXT.onLogout);
   renderAuth();
 }
 function exByName(name, muscle, equip) {
@@ -242,7 +246,8 @@ async function boot() {
   try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {}
   await loadTrainerRoutines();
   applyUser(); route();
-  EXT.onBoot.forEach(f => { try { f(); } catch (e) { console.error(e); } });
+  if (!extBooted) { extBooted = true; fire(EXT.onBoot); }
+  fire(EXT.onLogin);
 }
 async function renderAuth() {
   document.body.classList.add('auth');
@@ -257,7 +262,7 @@ async function renderAuth() {
     <h2 style="margin:0 0 4px">${reg ? 'Crear cuenta' : 'Iniciar sesión'}</h2>${roleTxt ? `<div class="sm mut" style="margin-bottom:12px">${roleTxt}</div>` : ''}
     <form id="authf">${reg ? '<label class="sm mut">Nombre</label><input name="name" autocomplete="name" required>' : ''}
     <label class="sm mut">Email</label><input name="email" type="email" autocomplete="email" required>
-    <label class="sm mut">Contraseña</label><input name="pass" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" minlength="6" required>
+    <label class="sm mut">Contraseña</label><input name="pass" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" ${reg ? 'minlength="8"' : ''} required>
     <div class="sm" id="autherr" style="color:var(--bad);min-height:18px;margin:8px 0">${esc(err)}</div>
     <button class="btn btn-p btn-w" type="submit">${reg ? 'Crear cuenta' : 'Entrar'}</button></form>
     ${!reg ? '<div class="xs mut" style="margin-top:14px">¿No tienes cuenta? Pide un link de invitación.</div>' : (!first ? '<div class="xs mut" style="margin-top:14px"><a href="#/inicio">Ya tengo cuenta</a></div>' : '')}</div>`;
@@ -635,8 +640,8 @@ function calcModal(kind, kg) {
 }
 
 /* Descanso */
-let restEnd = 0, restTotal = 0;
-function startRest(sec) { if (!sec) return; restTotal = sec; restEnd = Date.now() + sec * 1000; $('#rest').style.display = 'flex'; tickRest(); }
+let restEnd = 0;
+function startRest(sec) { if (!sec) return; restEnd = Date.now() + sec * 1000; $('#rest').style.display = 'flex'; tickRest(); }
 function stopRest() { restEnd = 0; $('#rest').style.display = 'none'; }
 function tickRest() {
   if (!restEnd) return;
@@ -861,8 +866,8 @@ function recsCard() {
   return `<div class="card"><h3>Récords personales</h3><div class="list">${recs.length ? recs.map(r => `<div class="it" data-a="openEx" data-id="${esc(r.e.id)}"><div class="sp"><div class="b sm">${esc(r.e.name)}</div><div class="xs mut">${r.n} sesiones</div></div><div style="text-align:right" class="sm"><b>${fW(r.kg)}</b><div class="xs mut">1RM ${fW(r.best)}</div></div></div>`).join('') : '<div class="empty sm">Sin récords aún</div>'}</div></div>`;
 }
 function muscleCard() {
-  const c = {}; let tot = 0; const from = Date.now() - 30 * DAY;
-  db.workouts.filter(w => w.start >= from).forEach(w => w.items.forEach(i => { const e = exById(i.exId); if (!e) return; const n = i.sets.filter(s => s.type !== 'W').length; c[e.muscle] = (c[e.muscle] || 0) + n; tot += n; }));
+  const c = {}, from = Date.now() - 30 * DAY;
+  db.workouts.filter(w => w.start >= from).forEach(w => w.items.forEach(i => { const e = exById(i.exId); if (!e) return; const n = i.sets.filter(s => s.type !== 'W').length; c[e.muscle] = (c[e.muscle] || 0) + n; }));
   const L = Object.entries(c).sort((a, b) => b[1] - a[1]);
   return `<div class="card"><h3>Distribución muscular <span class="sm mut">(últimos 30 días, series)</span></h3>${L.length ? L.map(([m, n]) => `<div class="sm row" style="margin:5px 0"><span style="width:120px">${esc(m)}</span><div class="sp prog" style="margin:0"><div style="width:${Math.round(n / L[0][1] * 100)}%"></div></div><b style="width:34px;text-align:right">${n}</b></div>`).join('') : '<div class="empty sm">Sin datos aún</div>'}</div>`;
 }
@@ -1253,7 +1258,7 @@ async function trainerAction(a, d) {
     }
     case 'logout': if (await ask('¿Cerrar sesión?')) { clearTimeout(syncT); if (localStorage.getItem('entreno-dirty')) await pushData(); try { await api('/logout', { method: 'POST' }); } catch (e) {} logoutLocal(); location.hash = '#/inicio'; } return true;
     case 'chPass': {
-      const m = modal(`<h2>Cambiar contraseña</h2><label class="sm mut">Contraseña actual</label><input type="password" id="op"><label class="sm mut">Nueva contraseña</label><input type="password" id="np">
+      const m = modal(`<h2>Cambiar contraseña</h2><label class="sm mut">Contraseña actual</label><input type="password" id="op" autocomplete="current-password"><label class="sm mut">Nueva contraseña (mínimo 8 caracteres)</label><input type="password" id="np" autocomplete="new-password">
         <div class="grid2" style="margin-top:12px"><button class="btn" data-x="close">Cancelar</button><button class="btn btn-p" data-x="ok">Guardar</button></div>`);
       m.onclick = async ev => { const x = ev.target.closest('[data-x]'); if (!x) return; if (x.dataset.x === 'close') return closeModal();
         try { await api('/password', { method: 'POST', body: { old: $('#op', m).value, pass: $('#np', m).value } }); closeModal(); toast('Contraseña cambiada'); } catch (e) { toast(e.message); } };
@@ -1301,7 +1306,7 @@ function route() {
 window.addEventListener('hashchange', () => { if (!API.user) { if (booted) renderAuth(); return; } route(); });
 
 window.App = { ask, askText, get db() { return db; }, set db(v) { db = v; }, save, exById, exName, toast, go, openPicker, setHeader, modal, closeModal, lineChart, esc, fdate, fdt, uid, MUSCLES, EQUIP, parseCSV, importHevy, parseHevyDate, route,
-  EXT, hook, api, get API() { return API; }, isTrainer, meName, sortedW, wVolume, wReps, setsVol, e1rm, fW, U, toU, fromU, inU, num, fmtN, dur, clock, weekStart, DAY, barChart, thumb, startWorkout,
+  EXT, hook, on, api, get API() { return API; }, isTrainer, meName, sortedW, wVolume, wReps, setsVol, e1rm, fW, U, toU, fromU, inU, num, fmtN, dur, clock, weekStart, DAY, barChart, thumb, startWorkout,
   get active() { return active; }, saveActive, renderActive, findPRs, prevSession, copyText, parseMin, fmtMin, restTxt, lastSetsFor, targetLine, setLabel, cols, get MOBILE() { return MOBILE; }, view, normDb,
   exSessions, pushData, loadTrainerRoutines, effTxt, $, parseQuick, askSetup, clampRest, diffTxt, pct, workoutCard };
 let booted = false; const start = () => { if (!booted) { booted = true; boot(); } };

@@ -86,7 +86,7 @@ function analyze(frames, W, H, ex) {
   if (!(R > 25)) return Object.assign(base, { error: 'No se han detectado repeticiones claras (el recorrido del ángulo principal es muy pequeño). Graba de lado y con todo el cuerpo visible.' });
   // detección de repeticiones (histéresis 25 % / 75 %)
   const hi = mn + .75 * R, lo = mn + .25 * R, cyc = [];
-  let st = 'seek', topIdx = -1, botIdx = -1, hiCross = -1;
+  let st = 'seek', topIdx = -1, botIdx = -1;
   for (let i = 0; i < sig.length; i++) {
     const s = sig[i]; if (isNaN(s)) continue;
     if (st === 'seek') { if (s >= hi) { st = 'top'; topIdx = i; } }

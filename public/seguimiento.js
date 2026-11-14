@@ -2,8 +2,7 @@
    y comunidad entre amigos (feed, seguir, "me gusta" y ranking semanal por puntos). */
 (() => {
 'use strict';
-const A = window.App, X = A.EXT, esc = A.esc, $ = A.$;
-const on = (n, f) => { (X.hooks[n] = X.hooks[n] || []).push(f); };
+const A = window.App, X = A.EXT, { esc, $, on } = A;
 const db = () => A.db, me = () => (A.API.user || {}).id;
 
 /* ---------- Avisos (eventos del servidor) ---------- */
@@ -22,13 +21,16 @@ function badge() {
   b.style.display = A.API.user ? '' : 'none';
 }
 const send = (to, kind, body = {}, ref = '') => A.api('/events', { method: 'POST', body: { to, kind, ref, body } }).then(r => { loadEv(true); return r; });
-X.onBoot.push(() => { loadEv(true); setInterval(() => loadEv(), 60000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadEv(true); }); });
+const visible = () => document.visibilityState === 'visible';
+X.onBoot.push(() => { setInterval(() => { if (visible()) loadEv(); }, 60000); document.addEventListener('visibilitychange', () => { if (visible()) loadEv(true); }); });
+X.onLogin.push(() => loadEv(true));
+X.onLogout.push(() => { EV.list = []; EV.names = {}; EV.t = 0; badge(); }); // que la siguiente cuenta en este dispositivo no vea avisos ajenos
 function evText(e) {
   const b = e.body || {};
   if (e.kind === 'comment' || e.kind === 'note') return esc(b.text || '');
   if (e.kind === 'alert') return `<b>${esc(b.ex || '')}</b> · intensidad ${esc(b.lvl)}/5${b.txt ? ' · ' + esc(b.txt) : ''}`;
   if (e.kind === 'checkin_req') return e.from_id === me() ? 'Cuestionario de seguimiento enviado' : 'Te pide que respondas un cuestionario de seguimiento';
-  if (e.kind === 'checkin') return Object.entries(b.a || {}).map(([k, v]) => `${esc(Q[k] ? Q[k][0] : k)}: <b>${esc(v)}</b>`).join(' · ');
+  if (e.kind === 'checkin') return Object.entries(b.a || {}).map(([k, v]) => `${esc(Object.hasOwn(Q, k) ? Q[k][0] : k)}: <b>${esc(v)}</b>`).join(' · ');
   if (e.kind === 'like') return `Le gusta tu entreno ${esc(b.title || '')}`;
   return '';
 }
@@ -76,7 +78,7 @@ on('activeTop', () => {
   const a = A.active; let h = '';
   if (a.notes) h += `<div class="cue"><i class="ic ic-bulb"></i><span>${esc(a.notes).replace(/\n/g, '<br>')}</span></div>`;
   const md = a.mood || {};
-  if (!(md.sleep && md.energy)) h += `<div class="card"><div class="sm b">¿Cómo llegas hoy?</div>${[['sleep', 'Sueño'], ['energy', 'Energía']].map(([k, l]) => `<div class="row sm" style="margin-top:6px"><span style="width:70px">${l}</span>${[1, 2, 3, 4, 5].map(v => `<span class="chip ${md[k] == v ? 'on' : ''}" data-a="mood" data-k="${k}" data-v="${v}">${v}</span>`).join('')}</div>`).join('')}<div class="xs mut" style="margin-top:4px">1 = muy mal · 5 = genial. Tu entrenador lo verá junto al entreno.</div></div>`;
+  if (!(md.sleep && md.energy)) h += `<div class="card"><div class="sm b">¿Cómo llegas hoy?</div>${[['sleep', 'Sueño'], ['energy', 'Energía']].map(([k, l]) => `<div class="row sm" style="margin-top:6px"><span style="width:70px">${l}</span>${[1, 2, 3, 4, 5].map(v => `<span class="chip ${md[k] === v ? 'on' : ''}" data-a="mood" data-k="${k}" data-v="${v}">${v}</span>`).join('')}</div>`).join('')}<div class="xs mut" style="margin-top:4px">1 = muy mal · 5 = genial. Tu entrenador lo verá junto al entreno.</div></div>`;
   return h;
 });
 X.actions.mood = d => { const a = A.active; a.mood = Object.assign({}, a.mood, { [d.k]: +d.v }); A.saveActive(); A.renderActive(); };

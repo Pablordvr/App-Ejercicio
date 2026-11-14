@@ -26,24 +26,30 @@ const rid = (n = 12) => crypto.randomBytes(n).toString('base64url');
 const hash = (p, salt = rid(12)) => salt + ':' + crypto.scryptSync(p, salt, 32).toString('hex');
 const check = (p, h) => { const [salt, k] = h.split(':'); const a = Buffer.from(crypto.scryptSync(p, salt, 32).toString('hex')), b = Buffer.from(k); return a.length === b.length && crypto.timingSafeEqual(a, b); };
 const pub = u => u && { id: u.id, email: u.email, name: u.name, role: u.role, admin: !!u.admin };
-const q1 = (s, ...a) => sql.prepare(s).get(...a);
-const qa = (s, ...a) => sql.prepare(s).all(...a);
-const run = (s, ...a) => sql.prepare(s).run(...a);
+const stmts = new Map(); // sentencias preparadas, una vez cada una
+const st = s => { let p = stmts.get(s); if (!p) stmts.set(s, p = sql.prepare(s)); return p; };
+const q1 = (s, ...a) => st(s).get(...a);
+const qa = (s, ...a) => st(s).all(...a);
+const run = (s, ...a) => st(s).run(...a);
 for (const r of ['user', 'trainer']) if (!q1('SELECT 1 FROM invites WHERE role=?', r)) run('INSERT INTO invites(role,code) VALUES(?,?)', r, rid(9));
 
-const fails = new Map(); // límite de intentos de login por IP real y por email
-const limited = k => { const f = fails.get(k); return f && f.n >= 10 && Date.now() - f.t < 10 * 60e3; };
-const fail = k => { const f = fails.get(k) || { n: 0, t: Date.now() }; if (Date.now() - f.t > 10 * 60e3) { f.n = 0; f.t = Date.now(); } f.n++; fails.set(k, f); if (fails.size > 5000) fails.clear(); };
+// Límite de intentos (login, registro, códigos de invitación) por IP real y por email: 10 cada 10 minutos
+const fails = new Map(), WINDOW = 10 * 60e3, MAX_FAILS = 10;
+const limited = k => { const f = fails.get(k); return !!f && f.n >= MAX_FAILS && Date.now() - f.t < WINDOW; };
+const fail = k => { const now = Date.now(), f = fails.get(k); if (!f || now - f.t > WINDOW) fails.set(k, { n: 1, t: now }); else f.n++; };
+setInterval(() => { const now = Date.now(); for (const [k, f] of fails) if (now - f.t > WINDOW) fails.delete(k); }, WINDOW).unref();
 // Detrás del proxy de Easypanel la IP del socket es la del proxy: la real es la última de X-Forwarded-For (la añade el proxy)
 const clientIp = req => { const x = String(req.headers['x-forwarded-for'] || '').split(',').map(v => v.trim()).filter(Boolean); return x.length ? x[x.length - 1] : req.socket.remoteAddress; };
-const SESSION_MS = 180 * 864e5;
+const SESSION_MS = 180 * 864e5, MIN_PASS = 8;
+const purgeSessions = () => run('DELETE FROM sessions WHERE created<?', Date.now() - SESSION_MS);
+purgeSessions(); setInterval(purgeSessions, 864e5).unref();
 const DUMMY = hash('x'); // para que el login tarde lo mismo exista o no el email
 // Limpia datos que se enseñan a otra cuenta (entrenador <-> usuario): números como números, ids sin caracteres raros
 const NUMK = new Set(['kg', 'reps', 'rpe', 'rir', 'score', 'value', 'rest', 'date', 'start', 'end', 'tkg', 'treps', 'created', 'updated', 'points', 'records', 'volume', 'lvl', 'sleep', 'energy']);
 const IDK = new Set(['id', 'exId', 'forUser', 'routineId', 'ss']);
 function clean(v, k) {
   if (Array.isArray(v)) return v.map(x => clean(x));
-  if (v && typeof v === 'object') { const o = {}; for (const [kk, x] of Object.entries(v)) o[kk] = clean(x, kk); return o; }
+  if (v && typeof v === 'object') { const o = {}; for (const [kk, x] of Object.entries(v)) if (kk !== '__proto__') o[kk] = clean(x, kk); return o; }
   if (typeof v !== 'string') return v;
   if (NUMK.has(k)) return v.replace(/[^0-9.,:\- ]/g, '').slice(0, 20);
   if (IDK.has(k)) return v.replace(/[^\w-]/g, '').slice(0, 64);
@@ -52,16 +58,18 @@ function clean(v, k) {
   return v;
 }
 
-const CSP = ["default-src 'self'", "script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'",
+const CSP = ["default-src 'self'", "script-src 'self' https://cdn.jsdelivr.net/npm/@mediapipe/ 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com", "media-src 'self' blob:", "worker-src 'self' blob:",
-  "connect-src 'self' https://cdn.jsdelivr.net https://storage.googleapis.com", "object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "form-action 'self'"].join('; ');
-const SEC = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Strict-Transport-Security': 'max-age=31536000' };
+  "connect-src 'self' https://cdn.jsdelivr.net/npm/@mediapipe/ https://storage.googleapis.com/mediapipe-models/", "object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "form-action 'self'"].join('; ');
+const SEC = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Strict-Transport-Security': 'max-age=31536000',
+  'Cross-Origin-Opener-Policy': 'same-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()' };
 function send(res, code, obj) { const b = JSON.stringify(obj); res.writeHead(code, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, SEC)); res.end(b); }
-function body(req, max = 30e6) {
+function body(req, max = 16e3) {
   return new Promise((ok, ko) => { let n = 0; const c = []; req.on('data', d => { n += d.length; if (n > max) { ko(new Error('big')); req.destroy(); } else c.push(d); });
-    req.on('end', () => { try { ok(c.length ? JSON.parse(Buffer.concat(c).toString('utf8')) : {}); } catch (e) { ko(e); } }); req.on('error', ko); });
+    req.on('end', () => { try { const j = c.length ? JSON.parse(Buffer.concat(c).toString('utf8')) : {}; ok(j && typeof j === 'object' && !Array.isArray(j) ? j : {}); } catch (e) { ko(e); } }); req.on('error', ko); });
 }
-const userOf = req => { const t = (req.headers.authorization || '').replace(/^Bearer /, ''); if (!t) return null; const s = q1('SELECT user_id, created FROM sessions WHERE token=?', t); if (!s) return null;
+const tokenOf = req => (req.headers.authorization || '').replace(/^Bearer /, '');
+const userOf = req => { const t = tokenOf(req); if (!t) return null; const s = q1('SELECT user_id, created FROM sessions WHERE token=?', t); if (!s) return null;
   if (Date.now() - (s.created || 0) > SESSION_MS) { run('DELETE FROM sessions WHERE token=?', t); return null; } return q1('SELECT * FROM users WHERE id=?', s.user_id); };
 const assigned = (tid, uid) => !!q1('SELECT 1 FROM assignments WHERE trainer_id=? AND user_id=?', tid, uid);
 const blob = id => { const r = q1('SELECT json FROM data WHERE user_id=?', id); try { return r && r.json ? JSON.parse(r.json) : null; } catch (e) { return null; } };
@@ -90,38 +98,50 @@ function trainerRoutines(uid) {
 async function api(req, res, p) {
   const m = req.method, ip = clientIp(req);
   if (p === '/api/status' && m === 'GET') return send(res, 200, { hasUsers: !!q1('SELECT 1 FROM users LIMIT 1') });
-  if (p === '/api/invite-info' && m === 'GET') { const code = new URL(req.url, 'http://x').searchParams.get('code'); const i = code && q1('SELECT role FROM invites WHERE code=?', code); return send(res, i ? 200 : 404, i ? { role: i.role } : { error: 'El link de invitación no es válido' }); }
+  if (p === '/api/invite-info' && m === 'GET') {
+    if (limited(ip)) return send(res, 429, { error: 'Demasiados intentos. Espera unos minutos.' });
+    const code = new URL(req.url, 'http://x').searchParams.get('code'), i = code && q1('SELECT role FROM invites WHERE code=?', code);
+    if (!i) { fail(ip); return send(res, 404, { error: 'El link de invitación no es válido' }); }
+    return send(res, 200, { role: i.role });
+  }
   if (p === '/api/register' && m === 'POST') {
     if (limited(ip)) return send(res, 429, { error: 'Demasiados intentos. Espera unos minutos.' });
-    const b = await body(req, 16e3); const email = String(b.email || '').trim().toLowerCase(), name = String(b.name || '').trim().slice(0, 40), pass = String(b.pass || '');
+    const b = await body(req); const email = String(b.email || '').trim().toLowerCase().slice(0, 120), name = String(b.name || '').trim().slice(0, 40), pass = String(b.pass || '');
     if (!/^\S+@\S+\.\S+$/.test(email)) return send(res, 400, { error: 'Email no válido' });
     if (!name) return send(res, 400, { error: 'Pon tu nombre' });
-    if (pass.length < 6) return send(res, 400, { error: 'La contraseña debe tener al menos 6 caracteres' });
+    if (pass.length < MIN_PASS) return send(res, 400, { error: `La contraseña debe tener al menos ${MIN_PASS} caracteres` });
     const first = !q1('SELECT 1 FROM users LIMIT 1');
-    let role = 'user';
+    let role = 'trainer'; // la primera cuenta es la del administrador
     if (!first) { const i = q1('SELECT role FROM invites WHERE code=?', String(b.code || '')); if (!i) { fail(ip); return send(res, 403, { error: 'Necesitas un link de invitación válido' }); } role = i.role; }
-    else role = 'trainer';
+    fail(ip); // cada cuenta creada también cuenta para el límite por IP
     if (q1('SELECT 1 FROM users WHERE email=?', email)) return send(res, 409, { error: 'Ya existe una cuenta con ese email' });
     const u = { id: rid(9), email, name, pass: hash(pass), role, admin: first ? 1 : 0, created: Date.now() };
     run('INSERT INTO users(id,email,name,pass,role,admin,created) VALUES(?,?,?,?,?,?,?)', u.id, u.email, u.name, u.pass, u.role, u.admin, u.created);
     return send(res, 200, { token: newSession(u), user: pub(u) });
   }
   if (p === '/api/login' && m === 'POST') {
-    const b = await body(req, 16e3); const email = String(b.email || '').trim().toLowerCase();
+    const b = await body(req); const email = String(b.email || '').trim().toLowerCase();
     if (limited(ip) || limited('e:' + email)) return send(res, 429, { error: 'Demasiados intentos. Espera unos minutos.' });
     const u = q1('SELECT * FROM users WHERE email=?', email);
     const good = check(String(b.pass || ''), u ? u.pass : DUMMY) && !!u;
     if (!good) { fail(ip); fail('e:' + email); return send(res, 401, { error: 'Email o contraseña incorrectos' }); }
     return send(res, 200, { token: newSession(u), user: pub(u) });
   }
-  const me = userOf(req); let mm0;
+  const me = userOf(req); let mm;
   if (!me) return send(res, 401, { error: 'Sesión caducada, vuelve a entrar' });
   const trainer = me.role === 'trainer', admin = !!me.admin;
-  if (p === '/api/logout' && m === 'POST') { run('DELETE FROM sessions WHERE token=?', (req.headers.authorization || '').slice(7)); return send(res, 200, { ok: 1 }); }
+  if (p === '/api/logout' && m === 'POST') { run('DELETE FROM sessions WHERE token=?', tokenOf(req)); return send(res, 200, { ok: 1 }); }
   if (p === '/api/me' && m === 'GET') return send(res, 200, { user: pub(me), trainers: qa('SELECT u.id,u.name FROM assignments a JOIN users u ON u.id=a.trainer_id WHERE a.user_id=?', me.id) });
-  if (p === '/api/password' && m === 'POST') { const b = await body(req); if (!check(String(b.old || ''), me.pass)) return send(res, 400, { error: 'La contraseña actual no es correcta' }); if (String(b.pass || '').length < 6) return send(res, 400, { error: 'Mínimo 6 caracteres' }); run('UPDATE users SET pass=? WHERE id=?', hash(String(b.pass)), me.id); run('DELETE FROM sessions WHERE user_id=? AND token<>?', me.id, (req.headers.authorization || '').slice(7)); return send(res, 200, { ok: 1 }); }
+  if (p === '/api/password' && m === 'POST') {
+    const b = await body(req);
+    if (limited('p:' + me.id)) return send(res, 429, { error: 'Demasiados intentos. Espera unos minutos.' });
+    if (!check(String(b.old || ''), me.pass)) { fail('p:' + me.id); return send(res, 400, { error: 'La contraseña actual no es correcta' }); }
+    if (String(b.pass || '').length < MIN_PASS) return send(res, 400, { error: `Mínimo ${MIN_PASS} caracteres` });
+    run('UPDATE users SET pass=? WHERE id=?', hash(String(b.pass)), me.id); run('DELETE FROM sessions WHERE user_id=? AND token<>?', me.id, tokenOf(req));
+    return send(res, 200, { ok: 1 });
+  }
   if (p === '/api/data' && m === 'GET') { const r = q1('SELECT json,updated FROM data WHERE user_id=?', me.id); return send(res, 200, { data: r && r.json ? JSON.parse(r.json) : null, updated: r ? r.updated : 0 }); }
-  if (p === '/api/data' && m === 'PUT') { const b = await body(req); if (!b.data || typeof b.data !== 'object') return send(res, 400, { error: 'Datos no válidos' }); const now = Date.now();
+  if (p === '/api/data' && m === 'PUT') { const b = await body(req, 30e6); if (!b.data || typeof b.data !== 'object') return send(res, 400, { error: 'Datos no válidos' }); const now = Date.now();
     run('INSERT INTO data(user_id,json,updated) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET json=excluded.json, updated=excluded.updated', me.id, JSON.stringify(b.data), now); return send(res, 200, { updated: now }); }
   if (p === '/api/my-routines' && m === 'GET') return send(res, 200, { trainers: trainerRoutines(me.id) });
 
@@ -133,7 +153,7 @@ async function api(req, res, p) {
     return send(res, 200, { events: L.map(e => ({ id: e.id, from_id: e.from_id, to_id: e.to_id, kind: e.kind, ref: e.ref, created: e.created, read: e.read, body: (() => { try { return JSON.parse(e.body || '{}'); } catch (x) { return {}; } })() })), names });
   }
   if (p === '/api/events' && m === 'POST') {
-    const b = await body(req, 16e3), to = String(b.to || ''), kind = String(b.kind || ''), ref = String(b.ref || '').slice(0, 80);
+    const b = await body(req), to = String(b.to || ''), kind = String(b.kind || ''), ref = String(b.ref || '').slice(0, 80);
     if (!EV_KINDS.has(kind)) return send(res, 400, { error: 'Tipo no válido' });
     if (!/^[\w:-]*$/.test(ref)) return send(res, 400, { error: 'Referencia no válida' });
     if (!to || to === me.id || !q1('SELECT 1 FROM users WHERE id=?', to)) return send(res, 404, { error: 'Usuario no encontrado' });
@@ -145,7 +165,7 @@ async function api(req, res, p) {
     const r = run('INSERT INTO events(from_id,to_id,kind,ref,body,created) VALUES(?,?,?,?,?,?)', me.id, to, kind, ref, bj, Date.now());
     return send(res, 200, { id: Number(r.lastInsertRowid) });
   }
-  if (p === '/api/events/read' && m === 'POST') { const b = await body(req, 16e3); (Array.isArray(b.ids) ? b.ids : []).slice(0, 500).forEach(id => run('UPDATE events SET read=1 WHERE id=? AND to_id=?', +id, me.id)); return send(res, 200, { ok: 1 }); }
+  if (p === '/api/events/read' && m === 'POST') { const b = await body(req); (Array.isArray(b.ids) ? b.ids : []).slice(0, 500).forEach(id => run('UPDATE events SET read=1 WHERE id=? AND to_id=?', +id, me.id)); return send(res, 200, { ok: 1 }); }
   // Fotos de progreso (en el servidor, no en el móvil)
   if (p === '/api/photos' && m === 'GET') return send(res, 200, { photos: qa('SELECT id,date,pose,data FROM photos WHERE user_id=? ORDER BY date DESC', me.id) });
   if (p === '/api/photos' && m === 'POST') {
@@ -155,7 +175,7 @@ async function api(req, res, p) {
     const id = rid(9); run('INSERT INTO photos(id,user_id,date,pose,data,created) VALUES(?,?,?,?,?,?)', id, me.id, +b.date || Date.now(), ['frente', 'perfil', 'espalda'].includes(b.pose) ? b.pose : 'frente', data, Date.now());
     return send(res, 200, { id });
   }
-  if ((mm0 = p.match(/^\/api\/photos\/([\w-]+)$/)) && m === 'DELETE') { run('DELETE FROM photos WHERE id=? AND user_id=?', mm0[1], me.id); return send(res, 200, { ok: 1 }); }
+  if ((mm = p.match(/^\/api\/photos\/([\w-]+)$/)) && m === 'DELETE') { run('DELETE FROM photos WHERE id=? AND user_id=?', mm[1], me.id); return send(res, 200, { ok: 1 }); }
   // Comunidad: seguir a amigos, actividad y ranking semanal
   if (p === '/api/community' && m === 'GET') {
     const ws = +new URL(req.url, 'http://x').searchParams.get('ws') || Date.now() - 7 * 864e5;
@@ -170,9 +190,9 @@ async function api(req, res, p) {
     F.forEach(f => { const ref = 'w:' + f.w.id; f.likes = q1('SELECT COUNT(*) n FROM events WHERE kind=? AND ref=? AND to_id=?', 'like', ref, f.uid).n; f.liked = !!q1('SELECT 1 FROM events WHERE kind=? AND ref=? AND from_id=?', 'like', ref, me.id); });
     return send(res, 200, { users, feed: F, rank: rank.sort((a, b) => b.pts - a.pts) });
   }
-  if ((mm0 = p.match(/^\/api\/follow\/([\w-]+)$/))) {
-    if (m === 'POST') { if (mm0[1] === me.id || !q1('SELECT 1 FROM users WHERE id=?', mm0[1])) return send(res, 404, { error: 'Usuario no encontrado' }); if (!isPublic(mm0[1])) return send(res, 403, { error: 'Esa persona no comparte sus entrenos' }); run('INSERT OR IGNORE INTO follows(follower,followee) VALUES(?,?)', me.id, mm0[1]); return send(res, 200, { ok: 1 }); }
-    if (m === 'DELETE') { run('DELETE FROM follows WHERE follower=? AND followee=?', me.id, mm0[1]); return send(res, 200, { ok: 1 }); }
+  if ((mm = p.match(/^\/api\/follow\/([\w-]+)$/))) {
+    if (m === 'POST') { if (mm[1] === me.id || !q1('SELECT 1 FROM users WHERE id=?', mm[1])) return send(res, 404, { error: 'Usuario no encontrado' }); if (!isPublic(mm[1])) return send(res, 403, { error: 'Esa persona no comparte sus entrenos' }); run('INSERT OR IGNORE INTO follows(follower,followee) VALUES(?,?)', me.id, mm[1]); return send(res, 200, { ok: 1 }); }
+    if (m === 'DELETE') { run('DELETE FROM follows WHERE follower=? AND followee=?', me.id, mm[1]); return send(res, 200, { ok: 1 }); }
   }
 
   // Entrenadores
@@ -186,7 +206,6 @@ async function api(req, res, p) {
       return o; }) });
   }
   if (p === '/api/trainer/assign' && m === 'POST') { const b = await body(req); if (!q1('SELECT 1 FROM users WHERE id=?', String(b.userId))) return send(res, 404, { error: 'Usuario no encontrado' }); run('INSERT OR IGNORE INTO assignments(trainer_id,user_id) VALUES(?,?)', me.id, String(b.userId)); return send(res, 200, { ok: 1 }); }
-  let mm;
   if ((mm = p.match(/^\/api\/trainer\/assign\/([\w-]+)$/)) && m === 'DELETE') { run('DELETE FROM assignments WHERE trainer_id=? AND user_id=?', me.id, mm[1]); return send(res, 200, { ok: 1 }); }
   if ((mm = p.match(/^\/api\/trainer\/clients\/([\w-]+)$/)) && m === 'GET') {
     if (!assigned(me.id, mm[1])) return send(res, 403, { error: 'Este usuario no está asignado a ti' });
@@ -212,16 +231,26 @@ async function api(req, res, p) {
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon' };
 function stat(req, res, p) {
+  const end = code => { res.writeHead(code, SEC); res.end(); };
+  if (req.method !== 'GET' && req.method !== 'HEAD') return end(405);
   let f = path.normalize(path.join(PUB, decodeURIComponent(p)));
-  if (f !== PUB && !f.startsWith(PUB + path.sep)) { res.writeHead(403); return res.end(); }
-  if (p === '/' || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(PUB, 'index.html');
+  if (f !== PUB && !f.startsWith(PUB + path.sep)) return end(403);
+  if (p === '/' || !fs.existsSync(f) || !fs.statSync(f).isFile()) {
+    if (path.extname(p)) return end(404); // un archivo que no existe; las rutas de la app sí devuelven index.html
+    f = path.join(PUB, 'index.html');
+  }
   const ext = path.extname(f);
   res.writeHead(200, Object.assign({ 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': /\.(png|svg|jpg)$/.test(ext) ? 'public, max-age=86400' : 'no-cache' }, SEC, ext === '.html' ? { 'Content-Security-Policy': CSP } : {}));
-  fs.createReadStream(f).pipe(res);
+  if (req.method === 'HEAD') return res.end();
+  fs.createReadStream(f).on('error', () => res.destroy()).pipe(res);
 }
 
-http.createServer(async (req, res) => {
-  const p = new URL(req.url, 'http://x').pathname;
-  try { if (p.startsWith('/api/')) await api(req, res, p); else stat(req, res, p); }
-  catch (e) { console.error(e); if (!res.headersSent) send(res, e.message === 'big' ? 413 : 400, { error: e.message === 'big' ? 'Datos demasiado grandes' : 'Petición no válida' }); }
+const server = http.createServer(async (req, res) => {
+  try { const p = new URL(req.url, 'http://x').pathname; if (p.startsWith('/api/')) await api(req, res, p); else stat(req, res, p); }
+  catch (e) {
+    const big = e.message === 'big'; if (!big && !(e instanceof SyntaxError || e instanceof URIError || e.code === 'ERR_INVALID_URL')) console.error(e); // JSON o URL mal formados no son errores del servidor
+    if (!res.headersSent) send(res, big ? 413 : 400, { error: big ? 'Datos demasiado grandes' : 'Petición no válida' });
+  }
 }).listen(PORT, () => console.log('Entreno en el puerto ' + PORT));
+// Cierre limpio al redesplegar (docker stop): deja de aceptar peticiones y cierra la base de datos
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { server.close(); try { sql.close(); } catch (e) {} process.exit(0); });

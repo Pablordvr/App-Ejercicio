@@ -2,8 +2,7 @@
    media semanal del peso y fotos de progreso (guardadas en el servidor, no en el móvil). */
 (() => {
 'use strict';
-const A = window.App, X = A.EXT, esc = A.esc, $ = A.$;
-const on = (n, f) => { (X.hooks[n] = X.hooks[n] || []).push(f); };
+const A = window.App, X = A.EXT, { esc, $, on } = A;
 const db = () => A.db, DAY = A.DAY, WEEK = 7 * DAY;
 const eff = sets => sets.filter(s => s.type !== 'W');
 
@@ -17,7 +16,7 @@ function calcPoints(w) {
   return p + 10 * (w.records || 0);
 }
 const PC = new Map();
-const pts = w => w.points != null ? w.points : (PC.has(w.id) ? PC.get(w.id) : (PC.set(w.id, calcPoints(w)), PC.get(w.id)));
+const pts = w => { if (w.points != null) return +w.points || 0; if (!PC.has(w.id)) PC.set(w.id, calcPoints(w)); return PC.get(w.id); };
 X.onFinish.push(w => { w.points = calcPoints(w); });
 
 /* ---------- Rachas ---------- */
@@ -96,7 +95,7 @@ on('stats', () => {
 on('perfilTop', () => { const st = streak(), a = achievements().filter(x => x.ok).length; return db().workouts.length ? `<a class="card row" href="#/logros" style="text-decoration:none;color:inherit"><i class="ic ic-trophy" style="font-size:24px;color:#ffc400"></i><div class="sp"><div class="b">${a} logros · racha ${st.n} sem.</div><div class="xs mut">${db().workouts.reduce((s, w) => s + pts(w), 0)} puntos en total</div></div><span class="mut">›</span></a>` : ''; });
 on('perfilPanel', () => `<a class="btn" href="#/fotos"><i class="ic ic-video"></i> Fotos</a><a class="btn" href="#/logros"><i class="ic ic-trophy"></i> Logros</a>`);
 on('perfilLinks', () => `<a class="it" href="#/fotos" style="text-decoration:none;color:inherit"><i class="ic ic-video"></i> <span class="sp b">Fotos de progreso</span></a><a class="it" href="#/logros" style="text-decoration:none;color:inherit"><i class="ic ic-trophy"></i> <span class="sp b">Logros y racha</span></a>`);
-on('workout', w => `<div class="sm" style="margin:-4px 0 12px 4px"><b>+${pts(w)} puntos</b>${w.mood ? ` · Antes de entrenar: sueño ${w.mood.sleep}/5, energía ${w.mood.energy}/5` : ''}</div>`);
+on('workout', w => `<div class="sm" style="margin:-4px 0 12px 4px"><b>+${pts(w)} puntos</b>${w.mood ? ` · Antes de entrenar: sueño ${esc(w.mood.sleep)}/5, energía ${esc(w.mood.energy)}/5` : ''}</div>`);
 X.nav.logros = 'perfil';
 X.routes.logros = () => {
   A.setHeader('Logros', '#/perfil'); const L = achievements(), st = streak();
@@ -118,7 +117,8 @@ on('meas', () => {
 
 /* ---------- Fotos de progreso ---------- */
 const POSES = { frente: 'Frente', perfil: 'Perfil', espalda: 'Espalda' };
-let photos = null, cmp = [];
+let photos = null, cmp = [], shown = { list: [], own: true }; // shown: las fotos en pantalla (propias o de un cliente)
+X.onLogout.push(() => { photos = null; cmp = []; shown = { list: [], own: true }; PC.clear(); });
 function shrink(file) {
   return new Promise((ok, ko) => { const img = new Image(), u = URL.createObjectURL(file);
     img.onload = () => { const k = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
@@ -126,6 +126,7 @@ function shrink(file) {
     img.onerror = () => ko(new Error('No se pudo leer la imagen')); img.src = u; });
 }
 function photosHtml(L, own) {
+  shown = { list: L, own };
   if (!L.length) return '<div class="card"><div class="empty">Aún no hay fotos.' + (own ? '<br>Hazte una cada 2-4 semanas con la misma luz y postura.' : '') + '</div></div>';
   const byDate = {}; L.forEach(p => { const k = A.fdate(p.date); (byDate[k] = byDate[k] || []).push(p); });
   return Object.entries(byDate).map(([d, P]) => `<div class="card"><div class="sm b" style="margin-bottom:6px">${esc(d)}</div><div class="photos">${P.map(p => `<div style="position:relative"><img src="${esc(p.data)}" data-a="photoView" data-id="${esc(p.id)}" alt=""><div class="xs mut" style="text-align:center">${esc(POSES[p.pose] || '')}${cmp.includes(p.id) ? ' · ✓' : ''}</div></div>`).join('')}</div></div>`).join('');
@@ -150,9 +151,9 @@ X.actions.photoAdd = () => {
     catch (err) { x.disabled = false; A.toast(err.message); } });
 };
 X.actions.photoView = d => {
-  const p = (photos || []).find(x => x.id === d.id); if (!p) return;
+  const p = shown.list.find(x => x.id === d.id); if (!p) return;
   const m = A.modal(`<img src="${esc(p.data)}" style="width:100%;border-radius:10px"><div class="sm mut" style="margin:6px 0">${A.fdate(p.date)} · ${esc(POSES[p.pose] || '')}</div>
-    <div class="grid2"><button class="btn" data-x="cmp">${cmp.includes(p.id) ? 'Quitar de la comparación' : 'Comparar'}</button><button class="btn btn-d" data-x="del">Borrar</button></div><button class="btn btn-w" data-x="c" style="margin-top:8px">Cerrar</button>`);
+    ${shown.own ? `<div class="grid2"><button class="btn" data-x="cmp">${cmp.includes(p.id) ? 'Quitar de la comparación' : 'Comparar'}</button><button class="btn btn-d" data-x="del">Borrar</button></div>` : ''}<button class="btn btn-w" data-x="c" style="margin-top:8px">Cerrar</button>`);
   m.addEventListener('click', async e => { const x = e.target.closest('[data-x]'); if (!x) return;
     if (x.dataset.x === 'cmp') { cmp = cmp.includes(p.id) ? cmp.filter(i => i !== p.id) : cmp.concat(p.id).slice(-2); A.closeModal(); A.route(); if (cmp.length === 1) A.toast('Elige otra foto para comparar'); }
     if (x.dataset.x === 'del' && await A.ask('¿Borrar esta foto?')) { try { await A.api('/photos/' + p.id, { method: 'DELETE' }); cmp = cmp.filter(i => i !== p.id); A.closeModal(); A.route(); } catch (err) { A.toast(err.message); } }
