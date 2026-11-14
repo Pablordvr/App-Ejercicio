@@ -1,0 +1,165 @@
+# Diseño de la interfaz de Entreno
+
+Guía para cambiar el aspecto de la app. Todo el diseño está en dos sitios:
+
+- **`public/index.html`**: los estilos (bloque `<style>`), los iconos y el esqueleto fijo (cabecera, menús, barras flotantes).
+- **Los `.js` de `public/`**: cada pantalla se pinta con plantillas de texto HTML que usan las clases de `index.html`.
+
+No hay framework, ni build, ni archivos CSS aparte. Un cambio en `index.html` o en un `.js` se ve al recargar.
+
+## 1. Tokens (variables CSS)
+
+Definidos en `:root`, primera línea del `<style>`. Cambiar uno cambia toda la app.
+
+| Variable | Valor | Uso |
+|---|---|---|
+| `--bg` | `#0d0d0f` | Fondo de la página |
+| `--card` | `#18181c` | Tarjetas y ventanas modales |
+| `--card2` | `#222228` | Botones, campos, chips, fondos secundarios |
+| `--line` | `#2c2c33` | Bordes y separadores |
+| `--txt` | `#f2f2f5` | Texto principal |
+| `--mut` | `#8d8d98` | Texto secundario |
+| `--acc` | `#2f8cff` | Color de acento: botón principal, enlaces, elemento activo |
+| `--ok` | `#2ecc71` | Correcto, serie completada |
+| `--warn` | `#f5a623` | Avisos, calentamiento, molestias |
+| `--bad` | `#ff5a5f` | Errores, borrar, al fallo |
+| `--r` | `14px` | Radio de las tarjetas |
+
+Colores que **no** son variable y están escritos a mano (candidatos a convertir en variable si se rediseña):
+
+| Color | Dónde | Uso |
+|---|---|---|
+| `#13283f` / `#23466d` | `#wbar` en `index.html`; tarjetas "Te toca" (`programa.js`) y cuestionario (`seguimiento.js`) | Tarjeta destacada azul oscuro |
+| `#b48cff` | `.stype.D`, `.card.ss`, `.sslab` | Drop set y superseries (morado) |
+| `#4fc3f7`, `#ff8a65` | `.stype.R`, `.stype.M` | Rest-pause y myo-reps |
+| `#ffc400` | `.cue .ic`, logros (`progreso.js`) | Notas del entrenador, trofeos |
+| `#121215`, `#141417` | `nav`, `#side` | Fondo de los menús |
+| `#3a1f22` | `.btn-d` | Fondo del botón de borrar |
+| `#06210f` | `.btn-ok`, `tr.done .chk` | Texto sobre verde |
+| `#fff` | `img.av`, `.exph img`, `.toast` | Fondo de fotos de ejercicios y del aviso flotante |
+| `#0d0d0f` | `<meta name="theme-color">` y `manifest.webmanifest` | Barra del sistema en el móvil (cambiar junto con `--bg`) |
+
+## 2. Tipografía y medidas
+
+- Fuente del sistema: `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`, 15px, interlineado 1.4.
+- Tamaños: `h1` 19px (título de cabecera), `h2` 17px, `h3` 15px, `.sm` 13px, `.xs` 11px, `.score` 48px.
+- Negrita: `.b` (600). Botones 600. Logo 800 con `letter-spacing`.
+- Radios: tarjetas 14px (`--r`), botones y campos 10px, chips 20px, modal 18px, avatar circular.
+- Espaciado habitual: tarjeta 14px de relleno y 12px de margen inferior; huecos de 8 a 10px.
+
+## 3. Dos disposiciones: móvil y escritorio
+
+`app.js` decide el modo (`isMobile()`): móvil si está instalada como app o el ancho es menor de 768px. Pone la clase `m` o `w` en `<body>`.
+
+| | Móvil (`body.m`) | Escritorio (`body.w`) |
+|---|---|---|
+| Navegación | `nav#nav`, barra inferior fija con 4 o 5 pestañas | `aside#side`, barra lateral de 230px |
+| Contenido | `main` hasta 720px | `main` hasta 1100px, con margen izquierdo de 230px |
+| Modales | Hoja que sube desde abajo | Caja centrada de 560px |
+| Columnas | Una | `.wcols` (contenido + lateral de 300px) y `.wex` (lista de 380px + detalle) |
+
+Las reglas de escritorio están agrupadas bajo el comentario `/* --- Versión web (como hevy.com) --- */`. Por debajo de 1000px las columnas se apilan.
+
+Otras clases de estado en `<body>`: `auth` (pantalla de acceso: oculta cabecera y menús) y `hasbar` (hay entreno en curso: deja hueco para la barra flotante).
+
+## 4. Esqueleto fijo (`index.html`, dentro de `<body>`)
+
+| Elemento | Qué es |
+|---|---|
+| `header` | Cabecera fija: botón atrás `#back`, título `#title`, acciones `#hact`. La campana `#bell` la añade `seguimiento.js`. Se rellena con `setHeader(título, atrás, accionesHtml)` |
+| `main#view` | Donde se pinta cada pantalla |
+| `a#wbar` | Barra flotante "entreno en curso" |
+| `div#rest` | Barra flotante del temporizador de descanso |
+| `nav#nav` | Menú inferior (móvil) |
+| `aside#side` | Menú lateral (escritorio) |
+
+Los textos y el orden de los menús se cambian directamente en ese HTML. `class="navT"` marca lo que solo ven los entrenadores.
+
+## 5. Componentes (clases)
+
+| Clase | Componente |
+|---|---|
+| `.card` | Tarjeta. `.card.ss` = ejercicio dentro de una superserie |
+| `.row` + `.sp` | Fila flexible; `.sp` ocupa el espacio sobrante |
+| `.grid2` | Rejilla de dos columnas |
+| `.btn`, `button` | Botón. Variantes: `.btn-p` principal, `.btn-d` peligro, `.btn-ok` verde, `.btn-s` pequeño, `.btn-w` ancho completo, `.ib` solo icono |
+| `input`, `select`, `textarea` | Campos, ancho completo por defecto |
+| `.chip`, `.chip.on` | Píldora seleccionable (pestañas, filtros, escalas 1 a 5) |
+| `.list` > `.it` | Lista con separadores; `.it.sel` = fila seleccionada |
+| `.av`, `img.av` | Avatar circular con inicial; miniatura cuadrada de ejercicio |
+| `.stats` | Fila de cifras: `<div><span>etiqueta</span><b>valor</b></div>` |
+| `table.sets` | Tabla de series; `tr.done` = serie hecha |
+| `.stype` (+ `.W .F .D .R .M`) | Botón del tipo de serie |
+| `.chk` | Casilla de serie completada |
+| `.modal` > `.box` | Ventana modal. Se crea con `modal(html)` y se cierra con `closeModal()` |
+| `.toast` | Aviso flotante, `toast(texto)` |
+| `.cue` | Nota destacada del entrenador (amarilla) |
+| `.sslab` | Etiqueta "Superserie A" |
+| `.badge` | Contador rojo (avisos sin leer) |
+| `.ach`, `.ach.off` | Logro conseguido / pendiente |
+| `.photos` | Rejilla de fotos de progreso (3 columnas, 3:4) |
+| `.prog` > `div` | Barra de progreso |
+| `.cal` | Calendario mensual; `.on` día entrenado |
+| `.score` | Nota grande del análisis de técnica |
+| `.iss` (+ `.major`, `.good`) | Observación del análisis de técnica |
+| `.vwrap` | Vídeo con el esqueleto dibujado encima |
+| `.tag` | Etiqueta gris pequeña |
+| `.empty` | Mensaje de lista vacía |
+| `.authbox` | Caja de inicio de sesión y registro |
+| `.exph` | Fotos grandes en la ficha del ejercicio |
+| `.mut`, `.sm`, `.xs`, `.b` | Utilidades de texto |
+
+Muchas plantillas llevan además `style="..."` en línea para ajustes puntuales (márgenes, colores sueltos). Para un rediseño a fondo conviene buscarlos: `grep -n 'style="' public/*.js`.
+
+## 6. Iconos
+
+Son máscaras SVG en CSS: `<i class="ic ic-nombre"></i>`. Toman el color del texto (`currentColor`) y el tamaño de la fuente (1.2em).
+
+Cada icono es una regla `.ic-nombre{--m:url("data:image/svg+xml,...")}` en `index.html`, con trazo de 2.2 sobre una caja de 24×24. Para añadir uno, copia una regla y cambia el `path`.
+
+Disponibles: `home dumbbell clipboard video user users gear target timer trophy trash folder plus chart ruler calendar download upload import undo pencil copy swap check x up down angle body phone bell scissors lock alert ok warn info arrow dots back link logout share key bulb`.
+
+Nota: no se usan emojis ni atributos `onclick` (la política de seguridad CSP los bloquea). Los botones funcionan con `data-a="accion"`.
+
+## 7. Pantallas: dónde está cada una
+
+| Pantalla | Ruta | Función | Archivo |
+|---|---|---|---|
+| Acceso y registro | (sin sesión) | `renderAuth` | `app.js` |
+| Inicio | `#/inicio` | `renderInicio` | `app.js` |
+| Detalle de un entreno | `#/workout/ID` | `renderWorkout` | `app.js` |
+| Rutinas | `#/rutinas` | `renderRutinas` | `app.js` |
+| Editor de rutina | `#/rutina/ID` | `renderRutina`, `renderRemoteRutina` | `app.js` |
+| Entreno en curso | `#/entreno` | `renderActive` | `app.js` |
+| Biblioteca de ejercicios | `#/ejercicios` | `renderEjercicios` | `app.js` |
+| Ficha de ejercicio | `#/ejercicio/ID` | `renderEjercicio` | `app.js` |
+| Perfil | `#/perfil` | `renderPerfil` | `app.js` |
+| Estadísticas, Medidas, Calendario, Configuración | `#/estadisticas` etc. | `renderSub` | `app.js` |
+| Entrenadores (lista de usuarios) | `#/entrenadores` | `renderEntrenadores` | `app.js` |
+| Ficha de un usuario | `#/cliente/ID` | `renderCliente` | `app.js` |
+| Técnica IA | `#/tecnica` | `Tecnica.render` | `tecnica.js` |
+| Crear plan | `#/plan` | `X.routes.plan` | `programa.js` |
+| Logros | `#/logros` | `X.routes.logros` | `progreso.js` |
+| Fotos de progreso | `#/fotos` | `X.routes.fotos` | `progreso.js` |
+| Avisos | `#/avisos` | `X.routes.avisos` | `seguimiento.js` |
+| Comunidad | `#/amigos` | `X.routes.amigos` | `seguimiento.js` |
+
+Los módulos también insertan bloques dentro de pantallas de `app.js` mediante "huecos": `on('inicioTop', () => html)`. Huecos que existen: `inicioTop`, `inicioSide`, `perfilTop`, `perfilPanel`, `perfilLinks`, `stats`, `meas`, `settings`, `workout`, `activeTop`, `activeItem`, `exMenu`, `folder`, `rutinasTop`, `rutinasLinks`, `ssLabel`, `editorTop`, `editorItem`, `editorBottom`, `trainerTop`, `clienteTab`, `clienteW`, `clienteA`. Para saber quién pinta un bloque: `grep -n "on('inicioTop'" public/*.js`.
+
+Gráficas: `lineChart` y `barChart` en `app.js` generan SVG; sus colores están en esas funciones (por defecto `#2f8cff`).
+
+## 8. Reglas al tocar el diseño
+
+1. **Escapar siempre** el texto que venga de datos con `esc()` al meterlo en una plantilla. Es lo que impide que una cuenta inyecte código en otra.
+2. **Sin `onclick` ni `<script>` en línea**: usar `data-a` y registrar la acción.
+3. Al cambiar cualquier archivo de `public/`, **subir el número de `CACHE` en `public/sw.js`** (`entreno-v14` → `v15`). Si no, los móviles siguen viendo la versión anterior.
+4. Probar en los dos modos (ventana estrecha y ancha) y pasar `sh tests/run.sh`. Las pruebas buscan textos y `data-a`, así que cambiar colores y tamaños no las rompe; cambiar textos de botones sí puede.
+5. Respetar `env(safe-area-inset-*)` en lo que vaya pegado a los bordes: es lo que evita que el iPhone tape la cabecera y el menú.
+
+## 9. Ver los cambios en local
+
+```bash
+DATA_DIR=./data PORT=8790 node server.js   # http://localhost:8790
+```
+
+En el navegador, con las herramientas de desarrollo, activa "Disable cache" o desregistra el service worker para ver los cambios al momento.

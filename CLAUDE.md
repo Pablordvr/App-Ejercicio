@@ -1,0 +1,32 @@
+# Entreno (App Ejercicio)
+
+PWA de entrenamiento tipo Hevy. Responde siempre en español, de forma clara y concisa.
+
+## Mapa rápido
+
+- `server.js`: servidor Node sin dependencias (`node:sqlite`). API en `/api/*` y archivos de `public/`.
+- `public/index.html`: todos los estilos (bloque `<style>`), iconos y esqueleto de la página.
+- `public/app.js`: núcleo y la mayoría de pantallas. `programa.js`, `progreso.js`, `seguimiento.js` y `tecnica.js` son módulos que se enganchan con `App.on(...)`, `App.EXT.routes` y `App.EXT.actions`.
+- `DISENO.md`: guía del diseño (colores, componentes, iconos, qué función pinta cada pantalla). **Léela antes de tocar la interfaz.**
+- `README.md`: cómo ejecutar, probar y desplegar. `PENDIENTE.md`: lo que falta.
+
+## Comandos
+
+```bash
+DATA_DIR=./data PORT=8790 node server.js   # arrancar en local
+sh tests/run.sh                            # todas las pruebas (Playwright)
+node --check server.js public/app.js       # comprobación rápida de sintaxis
+```
+
+## Reglas
+
+- Sin frameworks, sin build y sin dependencias npm en la app.
+- Escapar con `esc()` todo dato que se meta en HTML. Nada de `onclick` ni scripts en línea (los bloquea la CSP): usar `data-a="accion"`.
+- Los pesos se guardan siempre en kg; se convierten al mostrar (`fW`, `toU`, `fromU`).
+- Al cambiar algo de `public/`, subir el número de `CACHE` en `public/sw.js`.
+- Lo que una cuenta enseña a otra pasa por `clean()` en el servidor y respeta los ajustes de privacidad (`shareOf`).
+- Pasar las pruebas antes de dar un cambio por terminado.
+
+## Despliegue
+
+Easypanel, proyecto `entreno`, servicio `app` (Dockerfile del repositorio; datos en el volumen `/data`). No tocar los proyectos `reservas` ni `tracker`.
