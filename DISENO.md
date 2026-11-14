@@ -11,33 +11,29 @@ No hay framework, ni build, ni archivos CSS aparte. Un cambio en `index.html` o 
 
 Definidos en `:root`, primera línea del `<style>`. Cambiar uno cambia toda la app.
 
+Estilo: **negro puro + acento lima + cristal** (tarjetas translúcidas con desenfoque, botones píldora, menú flotante). Un brillo lima/menta fijo en el fondo (`body::before`).
+
 | Variable | Valor | Uso |
 |---|---|---|
-| `--bg` | `#0d0d0f` | Fondo de la página |
-| `--card` | `#18181c` | Tarjetas y ventanas modales |
-| `--card2` | `#222228` | Botones, campos, chips, fondos secundarios |
-| `--line` | `#2c2c33` | Bordes y separadores |
-| `--txt` | `#f2f2f5` | Texto principal |
-| `--mut` | `#8d8d98` | Texto secundario |
-| `--acc` | `#2f8cff` | Color de acento: botón principal, enlaces, elemento activo |
-| `--ok` | `#2ecc71` | Correcto, serie completada |
-| `--warn` | `#f5a623` | Avisos, calentamiento, molestias |
-| `--bad` | `#ff5a5f` | Errores, borrar, al fallo |
-| `--r` | `14px` | Radio de las tarjetas |
+| `--bg` | `#000` | Fondo de la página |
+| `--card` | `rgba(255,255,255,.055)` | Tarjetas de cristal (con `backdrop-filter`) |
+| `--card2` | `rgba(255,255,255,.08)` | Botones, chips, fondos secundarios |
+| `--line` | `rgba(255,255,255,.1)` | Bordes y separadores |
+| `--glass` | `rgba(28,28,30,.72)` | Menú flotante, barra de entreno y descanso |
+| `--solid` | `#111113` | Fondo opaco de las ventanas modales |
+| `--txt` | `#fff` | Texto principal |
+| `--mut` | `rgba(255,255,255,.55)` | Texto secundario |
+| `--acc` | `#D7FF3A` | Acento lima: botón principal, enlaces, pestaña activa, serie hecha |
+| `--on-acc` | `#000` | Texto sobre el acento (siempre negro) |
+| `--acc2` | `#3AFFBE` | Acento secundario menta: botón Terminar, degradados, gráfica de técnica |
+| `--ok` | `#D7FF3A` | Correcto |
+| `--warn` | `#FFB340` | Avisos, calentamiento, molestias |
+| `--bad` | `#FF5A5F` | Errores, borrar, al fallo |
+| `--r` | `24px` | Radio de las tarjetas |
 
-Colores que **no** son variable y están escritos a mano (candidatos a convertir en variable si se rediseña):
+`.card.hl`: tarjeta destacada con degradado lima ("Te toca", cuestionario pendiente).
 
-| Color | Dónde | Uso |
-|---|---|---|
-| `#13283f` / `#23466d` | `#wbar` en `index.html`; tarjetas "Te toca" (`programa.js`) y cuestionario (`seguimiento.js`) | Tarjeta destacada azul oscuro |
-| `#b48cff` | `.stype.D`, `.card.ss`, `.sslab` | Drop set y superseries (morado) |
-| `#4fc3f7`, `#ff8a65` | `.stype.R`, `.stype.M` | Rest-pause y myo-reps |
-| `#ffc400` | `.cue .ic`, logros (`progreso.js`) | Notas del entrenador, trofeos |
-| `#121215`, `#141417` | `nav`, `#side` | Fondo de los menús |
-| `#3a1f22` | `.btn-d` | Fondo del botón de borrar |
-| `#06210f` | `.btn-ok`, `tr.done .chk` | Texto sobre verde |
-| `#fff` | `img.av`, `.exph img`, `.toast` | Fondo de fotos de ejercicios y del aviso flotante |
-| `#0d0d0f` | `<meta name="theme-color">` y `manifest.webmanifest` | Barra del sistema en el móvil (cambiar junto con `--bg`) |
+Colores escritos a mano: `#b48cff` (drop set y superseries), `#4fc3f7`, `#ff8a65` (rest-pause, myo-reps), `#ffc400` (notas del entrenador, trofeos), `#fff` (fondo de fotos de ejercicios). Las gráficas (`lineChart`, `barChart`) usan `#D7FF3A`. `theme-color` y `manifest.webmanifest`: `#000000`.
 
 ## 2. Tipografía y medidas
 
@@ -53,7 +49,7 @@ Colores que **no** son variable y están escritos a mano (candidatos a convertir
 
 | | Móvil (`body.m`) | Escritorio (`body.w`) |
 |---|---|---|
-| Navegación | `nav#nav`, barra inferior fija con 4 o 5 pestañas | `aside#side`, barra lateral de 230px |
+| Navegación | `nav#nav`, píldora flotante de cristal; solo la pestaña activa muestra el texto (`.l`) | `aside#side`, barra lateral de 230px |
 | Contenido | `main` hasta 720px | `main` hasta 1100px, con margen izquierdo de 230px |
 | Modales | Hoja que sube desde abajo | Caja centrada de 560px |
 | Columnas | Una | `.wcols` (contenido + lateral de 300px) y `.wex` (lista de 380px + detalle) |
@@ -152,7 +148,7 @@ Gráficas: `lineChart` y `barChart` en `app.js` generan SVG; sus colores están 
 
 1. **Escapar siempre** el texto que venga de datos con `esc()` al meterlo en una plantilla. Es lo que impide que una cuenta inyecte código en otra.
 2. **Sin `onclick` ni `<script>` en línea**: usar `data-a` y registrar la acción.
-3. Al cambiar cualquier archivo de `public/`, **subir el número de `CACHE` en `public/sw.js`** (`entreno-v14` → `v15`). Si no, los móviles siguen viendo la versión anterior.
+3. Al cambiar cualquier archivo de `public/`, **subir el número de `CACHE` en `public/sw.js`** (`entreno-v15` → `v16`). Si no, los móviles siguen viendo la versión anterior.
 4. Probar en los dos modos (ventana estrecha y ancha) y pasar `sh tests/run.sh`. Las pruebas buscan textos y `data-a`, así que cambiar colores y tamaños no las rompe; cambiar textos de botones sí puede.
 5. Respetar `env(safe-area-inset-*)` en lo que vaya pegado a los bordes: es lo que evita que el iPhone tape la cabecera y el menú.
 

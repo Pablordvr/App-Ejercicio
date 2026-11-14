@@ -173,7 +173,7 @@ on('rutinasTop', () => {
   const last = A.sortedW().find(w => w.routineId && db().routines.some(r => r.id === w.routineId));
   let h = '';
   if (last) { const r = db().routines.find(r => r.id === last.routineId), L = inFolder(r.folder || 'Mis rutinas'); const n = L.length > 1 ? nextOf(L) : null;
-    if (n) h += `<div class="card" style="background:#13283f"><div class="xs mut">Te toca</div><div class="row"><div class="sp"><div class="b">${esc(n.name)}</div><div class="xs mut">${esc(r.folder || 'Mis rutinas')} · después de ${esc(r.name)}</div></div><button class="btn btn-p btn-s" data-a="startR" data-id="${esc(n.id)}">Empezar</button></div></div>`; }
+    if (n) h += `<div class="card hl"><div class="xs mut">Te toca</div><div class="row"><div class="sp"><div class="b">${esc(n.name)}</div><div class="xs mut">${esc(r.folder || 'Mis rutinas')} · después de ${esc(r.name)}</div></div><button class="btn btn-p btn-s" data-a="startR" data-id="${esc(n.id)}">Empezar</button></div></div>`; }
   return h + `<div class="grid2" style="margin-bottom:12px"><button class="btn" data-a="express"><i class="ic ic-timer"></i> Entreno exprés</button><button class="btn" data-a="otherPlace"><i class="ic ic-swap"></i> Entreno en otro lugar</button></div>`;
 });
 on('rutinasLinks', () => A.MOBILE ? `<a class="btn" href="#/plan" style="grid-column:span 2"><i class="ic ic-target"></i> Crear plan con cuestionario</a>` : `<a class="it" href="#/plan" style="text-decoration:none;color:inherit"><i class="ic ic-target"></i> <span class="sp b">Crear plan con cuestionario</span></a>`);

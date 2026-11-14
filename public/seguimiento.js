@@ -55,7 +55,7 @@ const answered = req => EV.list.some(e => e.kind === 'checkin' && e.ref === 'c:'
 on('inicioTop', () => {
   const P = EV.list.filter(e => e.kind === 'checkin_req' && e.to_id === me() && !answered(e));
   const N = unread().filter(e => e.kind !== 'checkin_req');
-  return (P.length ? `<div class="card" style="background:#13283f"><div class="row"><div class="sp"><div class="b">${esc(nm(P[0].from_id))} te ha enviado un cuestionario</div><div class="xs mut">2 minutos: sueño, energía, molestias…</div></div><button class="btn btn-p btn-s" data-a="ckAnswer" data-id="${P[0].id}" data-to="${esc(P[0].from_id)}">Responder</button></div></div>` : '')
+  return (P.length ? `<div class="card hl"><div class="row"><div class="sp"><div class="b">${esc(nm(P[0].from_id))} te ha enviado un cuestionario</div><div class="xs mut">2 minutos: sueño, energía, molestias…</div></div><button class="btn btn-p btn-s" data-a="ckAnswer" data-id="${P[0].id}" data-to="${esc(P[0].from_id)}">Responder</button></div></div>` : '')
     + (N.length ? `<a class="card row" href="#/avisos" style="text-decoration:none;color:inherit"><i class="ic ic-bulb"></i><div class="sp b sm">${N.length} aviso${N.length > 1 ? 's' : ''} nuevo${N.length > 1 ? 's' : ''}</div><span class="mut">›</span></a>` : '');
 });
 X.actions.ckAnswer = d => {

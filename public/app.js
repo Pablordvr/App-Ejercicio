@@ -322,23 +322,23 @@ function lineChart(pts, opt = {}) {
   if (opt.min != null) y0 = Math.min(y0, opt.min); if (opt.max != null) y1 = Math.max(y1, opt.max);
   const X = x => P.l + (x - x0) / (x1 - x0) * (W - P.l - P.r), Y = y => H - P.b - (y - y0) / (y1 - y0) * (H - P.t - P.b);
   let g = '';
-  for (let i = 0; i <= 3; i++) { const v = y0 + (y1 - y0) * i / 3; g += `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2c2c33"/><text x="${P.l - 4}" y="${Y(v) + 3}" text-anchor="end">${fmtN(v)}</text>`; }
+  for (let i = 0; i <= 3; i++) { const v = y0 + (y1 - y0) * i / 3; g += `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(255,255,255,.08)"/><text x="${P.l - 4}" y="${Y(v) + 3}" text-anchor="end">${fmtN(v)}</text>`; }
   const fx = opt.xfmt || (t => new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }));
   [x0, (x0 + x1) / 2, x1].forEach((t, i) => g += `<text x="${X(t)}" y="${H - 6}" text-anchor="${['start', 'middle', 'end'][i]}">${fx(t)}</text>`);
   const d = pts.map((p, i) => (i ? 'L' : 'M') + X(p.x).toFixed(1) + ' ' + Y(p.y).toFixed(1)).join(' ');
-  const dots = pts.length < 60 ? pts.map(p => `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="3" fill="${opt.color || '#2f8cff'}"/>`).join('') : '';
+  const dots = pts.length < 60 ? pts.map(p => `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="3" fill="${opt.color || '#D7FF3A'}"/>`).join('') : '';
   const marks = (opt.marks || []).map(m => `<line x1="${X(m)}" x2="${X(m)}" y1="${P.t}" y2="${H - P.b}" stroke="#f5a623" stroke-dasharray="3 3"/>`).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}${marks}<path d="${d}" fill="none" stroke="${opt.color || '#2f8cff'}" stroke-width="2"/>${dots}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}${marks}<path d="${d}" fill="none" stroke="${opt.color || '#D7FF3A'}" stroke-width="2"/>${dots}</svg>`;
 }
 function barChart(bars) {
   const W = 340, H = 150, P = { l: 34, r: 6, t: 10, b: 22 };
   const max = Math.max(1, ...bars.map(b => b.v));
   const bw = (W - P.l - P.r) / bars.length;
   let g = '';
-  for (let i = 0; i <= 3; i++) { const v = max * i / 3, y = H - P.b - v / max * (H - P.t - P.b); g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y}" y2="${y}" stroke="#2c2c33"/><text x="${P.l - 4}" y="${y + 3}" text-anchor="end">${fmtN(v)}</text>`; }
+  for (let i = 0; i <= 3; i++) { const v = max * i / 3, y = H - P.b - v / max * (H - P.t - P.b); g += `<line x1="${P.l}" x2="${W - P.r}" y1="${y}" y2="${y}" stroke="rgba(255,255,255,.08)"/><text x="${P.l - 4}" y="${y + 3}" text-anchor="end">${fmtN(v)}</text>`; }
   bars.forEach((b, i) => {
     const h = b.v / max * (H - P.t - P.b), x = P.l + i * bw + 2;
-    g += `<rect x="${x}" y="${H - P.b - h}" width="${bw - 4}" height="${h}" rx="3" fill="#2f8cff"/>`;
+    g += `<rect x="${x}" y="${H - P.b - h}" width="${bw - 4}" height="${h}" rx="3" fill="#D7FF3A"/>`;
     if (i % 3 === 0 || i === bars.length - 1) g += `<text x="${x + (bw - 4) / 2}" y="${H - 6}" text-anchor="middle">${b.l}</text>`;
   });
   return `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg>`;
@@ -823,7 +823,7 @@ function exDetail(id) {
       h += `<div class="card"><div class="row"><h3 class="sp">${l}</h3><b>${best ? fmtN(best) + ' ' + U() : ''}</b></div>${lineChart(pts)}</div>`;
     });
     const an = db.analyses.filter(a => a.exId === id).sort((a, b) => a.date - b.date);
-    if (an.length) h += `<div class="card"><h3>Nota de técnica (IA)</h3>${lineChart(an.map(a => ({ x: a.date, y: a.score })), { min: 0, max: 10, color: '#2ecc71' })}</div>`;
+    if (an.length) h += `<div class="card"><h3>Nota de técnica (IA)</h3>${lineChart(an.map(a => ({ x: a.date, y: a.score })), { min: 0, max: 10, color: '#3AFFBE' })}</div>`;
   } else if (exTab === 'hist') {
     h += S.length ? S.map(s => `<div class="card" data-a="openW" data-id="${esc(s.w.id)}" style="cursor:pointer"><div class="row"><b class="sp">${esc(s.w.name)}</b><span class="sm mut">${fdate(s.w.start)}</span></div>
       ${s.sets.map((x, i) => `<div class="sm"><span class="stype ${esc(x.type)}" style="width:26px;height:22px;font-size:12px">${setLabel(s.sets, i)}</span> ${fW(x.kg)} × ${num(x.reps)}${effTxt(x) ? ' · ' + esc(effTxt(x)) : ''}</div>`).join('')}</div>`).join('') : '<div class="empty">Sin historial</div>';
