@@ -171,7 +171,7 @@ X.actions.fMenu = async d => {
     <div class="it" data-x="val"><i class="ic ic-check"></i> <span class="sp">Revisar el programa</span></div>
     ${f !== 'Mis rutinas' ? '<div class="it" data-x="del" style="color:var(--bad)"><i class="ic ic-trash"></i> <span class="sp">Quitar carpeta (las rutinas pasan a Mis rutinas)</span></div>' : ''}</div>`);
   m.onclick = async ev => { const x = ev.target.closest('[data-x]'); if (!x) return; A.closeModal(); const D = db();
-    if (x.dataset.x === 'dup') { const nf = ((await A.askText('Nombre de la copia', f + ' (semana 2)')) || '').trim(); if (!nf) return; if (!D.folders.includes(nf)) D.folders.push(nf); L.forEach(r => { const c = structuredClone(r); c.id = A.uid(); c.folder = nf; D.routines.push(c); }); A.save(); A.toast('Semana copiada'); A.route(); }
+    if (x.dataset.x === 'dup') { const nf = ((await A.askText('Nombre de la copia', f + ' (semana 2)')) || '').trim(); if (!nf) return; if (!D.folders.includes(nf)) D.folders.push(nf); L.forEach(r => { const c = clone(r); c.id = A.uid(); c.folder = nf; D.routines.push(c); }); A.save(); A.toast('Semana copiada'); A.route(); }
     if (x.dataset.x === 'ren') { const nf = ((await A.askText('Nuevo nombre', f)) || '').trim(); if (!nf || nf === f) return; L.forEach(r => r.folder = nf === 'Mis rutinas' ? '' : nf); D.folders = D.folders.map(y => y === f ? nf : y); A.save(); A.route(); }
     if (x.dataset.x === 'val') { const mm = A.modal(`<h2>Revisión de “${esc(f)}”</h2><div class="sm mut" style="margin-bottom:6px">${L.length} días · series por semana</div>${msHtml(muscleSets(L))}<div style="margin-top:10px">${valHtml(validate(L))}</div><button class="btn btn-w" data-x="c" style="margin-top:12px">Cerrar</button>`); mm.onclick = e => { if (e.target.closest('[data-x]')) A.closeModal(); }; }
     if (x.dataset.x === 'del' && await A.ask(`¿Quitar la carpeta “${f}”? Las rutinas no se borran.`)) { L.forEach(r => r.folder = ''); D.folders = D.folders.filter(y => y !== f); A.save(); A.route(); }
@@ -179,7 +179,7 @@ X.actions.fMenu = async d => {
 };
 
 /* ---------- Entreno exprés y en otro lugar ---------- */
-const clone = x => structuredClone(x);
+const clone = x => JSON.parse(JSON.stringify(x)); // structuredClone no existe en iOS anteriores a 15.4
 function fitTime(items, min) {
   items = clone(items); const T = min * 60;
   const est = () => items.reduce((a, i) => a + i.sets.length * (40 + (i.rest === '' || i.rest == null ? db().settings.rest : +i.rest)) + 90, 0);

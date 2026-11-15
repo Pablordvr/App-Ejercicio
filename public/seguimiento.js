@@ -30,7 +30,7 @@ function evText(e) {
   if (e.kind === 'comment' || e.kind === 'note') return esc(b.text || '');
   if (e.kind === 'alert') return `<b>${esc(b.ex || '')}</b> · intensidad ${esc(b.lvl)}/5${b.txt ? ' · ' + esc(b.txt) : ''}`;
   if (e.kind === 'checkin_req') return e.from_id === me() ? 'Cuestionario de seguimiento enviado' : 'Te pide que respondas un cuestionario de seguimiento';
-  if (e.kind === 'checkin') return Object.entries(b.a || {}).map(([k, v]) => `${esc(Object.hasOwn(Q, k) ? Q[k][0] : k)}: <b>${esc(v)}</b>`).join(' · ');
+  if (e.kind === 'checkin') return Object.entries(b.a || {}).map(([k, v]) => `${esc(Object.prototype.hasOwnProperty.call(Q, k) ? Q[k][0] : k)}: <b>${esc(v)}</b>`).join(' · ');
   if (e.kind === 'like') return `Le gusta tu entreno ${esc(b.title || '')}`;
   return '';
 }

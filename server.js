@@ -239,8 +239,9 @@ function stat(req, res, p) {
     if (path.extname(p)) return end(404); // un archivo que no existe; las rutas de la app sí devuelven index.html
     f = path.join(PUB, 'index.html');
   }
-  const ext = path.extname(f);
-  res.writeHead(200, Object.assign({ 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': /\.(png|svg|jpg)$/.test(ext) ? 'public, max-age=86400' : 'no-cache' }, SEC, ext === '.html' ? { 'Content-Security-Policy': CSP } : {}));
+  const ext = path.extname(f), s = fs.statSync(f), etag = `W/"${s.size}-${Math.round(s.mtimeMs)}"`;
+  if (req.headers['if-none-match'] === etag) { res.writeHead(304, Object.assign({ ETag: etag }, SEC)); return res.end(); }
+  res.writeHead(200, Object.assign({ ETag: etag },{ 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': /\.(png|svg|jpg)$/.test(ext) ? 'public, max-age=86400' : 'no-cache' }, SEC, ext === '.html' ? { 'Content-Security-Policy': CSP } : {}));
   if (req.method === 'HEAD') return res.end();
   fs.createReadStream(f).on('error', () => res.destroy()).pipe(res);
 }

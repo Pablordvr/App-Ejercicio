@@ -721,7 +721,7 @@ function fabSheet() {
     <button class="opt" data-a="otherPlace"><span class="oic c-amber"><i class="ic ic-swap"></i></span><span class="sp"><b>En otro sitio</b><span class="m">Hotel, casa con mancuernas, sin material</span></span></button>` : `<a class="opt" href="#/plan"><span class="oic c-lime"><i class="ic ic-target"></i></span><span class="sp"><b>Crear mi plan</b><span class="m">Cuestionario de 1 minuto</span></span></a>`}
     <a class="opt" href="#/tecnica"><span class="oic c-violet"><i class="ic ic-video"></i></span><span class="sp"><b>Analizar técnica</b><span class="m">Graba una serie y la IA la corrige</span></span></a>
     <button class="opt" data-a="emptyW"><span class="oic"><i class="ic ic-plus"></i></span><span class="sp"><b>Entreno libre</b><span class="m">Empieza vacío y añade sobre la marcha</span></span></button></div>`);
-  m.querySelector('.sheet .opt.main .oic .ic').style.transform = 'rotate(180deg)';
+  const arrow = m.querySelector('.sheet .opt.main .oic .ic'); if (arrow) arrow.style.transform = 'rotate(180deg)'; // sin rutinas no hay opción principal
   m.addEventListener('click', e => { const x = e.target.closest('[data-a],a[href]'); if (!x) return; closeModal(); if (x.dataset.a === 'startR') { const r = db.routines.find(r => r.id === x.dataset.id); return startWorkout(r.name, r.items, r.id); } if (x.dataset.a === 'emptyW') return startWorkout('Entreno', []); if (x.dataset.a && EXT.actions[x.dataset.a]) EXT.actions[x.dataset.a](x.dataset, x); });
 }
 function workoutCard(w) {
@@ -1500,4 +1500,12 @@ if (document.readyState !== 'loading') setTimeout(start, 0);
 document.addEventListener('error', e => { const t = e.target; if (!t || t.tagName !== 'IMG' || !t.dataset.fb) return;
   if (t.dataset.fb === '1') window.exImgFallback && window.exImgFallback(t); else if (t.dataset.fb === 'p') t.parentNode && t.parentNode.remove(); else t.remove(); }, true);
 document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('input[data-sel]'); if (t) t.select(); });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Service worker: busca versión nueva al volver a la app y, cuando llega, recarga para no mezclar archivos viejos y nuevos
+if ('serviceWorker' in navigator) {
+  const SW = navigator.serviceWorker; let had = !!SW.controller, swNew = false;
+  const busy = () => !!document.getElementById('modal') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+  const swReload = () => { if (swNew && !busy()) { swNew = false; location.reload(); } };
+  SW.register('sw.js').then(reg => document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { reg.update().catch(() => {}); swReload(); } })).catch(() => {});
+  SW.addEventListener('controllerchange', () => { if (had) { swNew = true; swReload(); } had = true; }); // el primer cambio es la instalación inicial, no una versión nueva
+  window.addEventListener('hashchange', swReload);
+}
