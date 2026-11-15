@@ -968,7 +968,7 @@ function exDetail(id) {
   return h;
 }
 /* ---------- Progreso ---------- */
-let progTab = 'res';
+let progTab = 'body';
 const GRP = e => App.Programa ? App.Programa.grp(e.muscle) : e.muscle;
 function groupSets(fromDays) {
   const c = {}, from = Date.now() - fromDays * DAY;
@@ -1005,15 +1005,15 @@ function renderProgreso(params) {
   setHeader('Progreso', false, '', 'Últimas 12 semanas');
   const P = App.Progreso, st = P ? P.streak() : { n: 0 }, ach = P ? P.achievements() : [];
   const an = db.analyses, avg = an.length ? an.reduce((a, x) => a + x.score, 0) / an.length : null;
-  const tabs = `<div class="tabs">${[['res', 'Resumen'], ['hist', 'Historial'], ['body', 'Cuerpo']].map(([k, l]) => `<span class="${progTab === k ? 'on' : ''}" data-a="progTab" data-v="${k}">${l}</span>`).join('')}</div>`;
+  const tabs = `<div class="tabs">${[['body', 'Cuerpo'], ['res', 'Resumen'], ['hist', 'Historial']].map(([k, l]) => `<span class="${progTab === k ? 'on' : ''}" data-a="progTab" data-v="${k}">${l}</span>`).join('')}</div>`;
   let h = '';
   if (progTab === 'hist') h = feed(40);
-  else if (progTab === 'body') h = bodyMap() + hook('meas') + measCard() + `<div class="tiles"><a class="tile" href="#/medidas"><span class="tic c-mint"><i class="ic ic-ruler"></i></span><span><b>Medidas</b><span class="m">Historial completo</span></span></a><a class="tile" href="#/fotos"><span class="tic c-violet"><i class="ic ic-body"></i></span><span><b>Fotos</b><span class="m">Comparar progreso</span></span></a></div>`;
-  else h = statsCard() + recentPRs() + `<div class="tiles">
+  else if (progTab === 'body') h = bodyMap() + `<div class="tiles">
       <a class="tile" href="#/logros"><span class="tic c-gold"><i class="ic ic-trophy"></i></span><span><b>Logros</b><span class="m">${ach.filter(x => x.ok).length} de ${ach.length}${st.n ? ` · racha ${st.n} sem` : ''}</span></span></a>
       <a class="tile" href="#/tecnica"><span class="tic c-violet"><i class="ic ic-video"></i></span><span><b>Técnica</b><span class="m">${avg != null ? 'Nota media ' + fmtN(avg) : 'Analiza una serie'}</span></span></a>
       <a class="tile" href="#/estadisticas"><span class="tic c-lime"><i class="ic ic-chart"></i></span><span><b>Estadísticas</b><span class="m">Estancamiento y más</span></span></a>
       <a class="tile" href="#/amigos"><span class="tic c-mint"><i class="ic ic-users"></i></span><span><b>Ranking</b><span class="m">Amigos y comunidad</span></span></a></div>`;
+  else h = statsCard() + recentPRs() + hook('meas') + measCard() + `<div class="tiles"><a class="tile" href="#/medidas"><span class="tic c-mint"><i class="ic ic-ruler"></i></span><span><b>Medidas</b><span class="m">Historial completo</span></span></a><a class="tile" href="#/fotos"><span class="tic c-violet"><i class="ic ic-body"></i></span><span><b>Fotos</b><span class="m">Comparar progreso</span></span></a></div>`;
   view.innerHTML = MOBILE ? tabs + h : cols(tabs + h, recsCard() + calCard());
 }
 /* --- Perfil y sus secciones --- */

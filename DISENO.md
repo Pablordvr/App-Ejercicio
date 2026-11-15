@@ -143,7 +143,7 @@ Nota: no se usan emojis ni atributos `onclick` (la política de seguridad CSP lo
 | Entreno en curso (modo foco: un ejercicio cada vez) | `#/entreno` | `renderActive` (`focusHtml`, `exListHtml`, `setDone`) | `app.js` |
 | Hoja «Entrenar» (botón central) | — | `fabSheet` | `app.js` |
 | Ficha de ejercicio | `#/ejercicio/ID` | `renderEjercicio` | `app.js` |
-| Progreso (Resumen / Historial / Cuerpo con mapa muscular) | `#/progreso` | `renderProgreso` (`bodyMap`, `recentPRs`) | `app.js` |
+| Progreso (Cuerpo con mapa muscular y accesos / Resumen con gráfica, medidas y fotos / Historial) | `#/progreso` | `renderProgreso` (`bodyMap`, `recentPRs`) | `app.js` |
 | Perfil (filas con icono) | `#/perfil` | `renderPerfil` (`prow`) | `app.js` |
 | Estadísticas, Medidas, Configuración | `#/estadisticas` etc. | `renderSub` | `app.js` |
 | Entrenadores (lista de usuarios) | `#/entrenadores` | `renderEntrenadores` | `app.js` |
