@@ -157,7 +157,7 @@ function migrate(db) {
 let db;
 function normDb(d) {
   if (!d || !d.exercises) d = seed();
-  ['routines','workouts','measures','analyses','folders'].forEach(k => d[k] = d[k] || []);
+  ['routines','workouts','measures','analyses','folders','cardio'].forEach(k => d[k] = d[k] || []);
   if (!d.sinMuedra) { d.routines.forEach(r => { if (r.folder === 'Muedra') r.folder = ''; }); d.folders = d.folders.filter(f => f !== 'Muedra'); d.sinMuedra = 1; }
   migrate(d);
   d.settings = Object.assign({ rest: 90 }, d.settings || {});
@@ -291,7 +291,7 @@ function toast(msg) {
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
   document.body.appendChild(t); setTimeout(() => t.remove(), 2200);
 }
-const go = h => { location.hash = h; };
+const go = h => { if ((location.hash || '#/inicio') === h) route(); else location.hash = h; }; // si ya estás ahí, repinta
 const dur = ms => { const m = Math.round(ms / 6e4); return m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'min' : m + 'min'; };
 const clock = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(ss).padStart(2, '0'); };
 const fdate = t => new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -720,7 +720,7 @@ function fabSheet() {
     ${has ? `<button class="opt" data-a="express"><span class="oic c-mint"><i class="ic ic-timer"></i></span><span class="sp"><b>Exprés</b><span class="m">Tu rutina recortada al tiempo que tengas</span></span></button>
     <button class="opt" data-a="otherPlace"><span class="oic c-amber"><i class="ic ic-swap"></i></span><span class="sp"><b>En otro sitio</b><span class="m">Hotel, casa con mancuernas, sin material</span></span></button>` : `<a class="opt" href="#/plan"><span class="oic c-lime"><i class="ic ic-target"></i></span><span class="sp"><b>Crear mi plan</b><span class="m">Cuestionario de 1 minuto</span></span></a>`}
     <a class="opt" href="#/tecnica"><span class="oic c-violet"><i class="ic ic-video"></i></span><span class="sp"><b>Analizar técnica</b><span class="m">Graba una serie y la IA la corrige</span></span></a>
-    <button class="opt" data-a="emptyW"><span class="oic"><i class="ic ic-plus"></i></span><span class="sp"><b>Entreno libre</b><span class="m">Empieza vacío y añade sobre la marcha</span></span></button></div>`);
+    <button class="opt" data-a="emptyW"><span class="oic"><i class="ic ic-plus"></i></span><span class="sp"><b>Entreno libre</b><span class="m">Empieza vacío y añade sobre la marcha</span></span></button>${hook('fabSheet')}</div>`);
   const arrow = m.querySelector('.sheet .opt.main .oic .ic'); if (arrow) arrow.style.transform = 'rotate(180deg)'; // sin rutinas no hay opción principal
   m.addEventListener('click', e => { const x = e.target.closest('[data-a],a[href]'); if (!x) return; closeModal(); if (x.dataset.a === 'startR') { const r = db.routines.find(r => r.id === x.dataset.id); return startWorkout(r.name, r.items, r.id); } if (x.dataset.a === 'emptyW') return startWorkout('Entreno', []); if (x.dataset.a && EXT.actions[x.dataset.a]) EXT.actions[x.dataset.a](x.dataset, x); });
 }
@@ -778,7 +778,7 @@ function renderInicio() {
   const d = new Date(), u = (API.user || {}).name || '';
   setHeader(`Hola, ${u.split(' ')[0]}`, false, '', cap(d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'short' })));
   const W = sortedW();
-  const main = hook('inicioTop') + heroCard() + moodCard() + weekCard() + trainerCard() +
+  const main = hook('inicioTop') + heroCard() + moodCard() + weekCard() + hook('inicioMid') + trainerCard() +
     (W.length ? `<div class="row" style="margin:16px 0 8px"><h3 class="sp" style="margin:0">Últimos entrenos</h3><a class="sm" href="#/progreso?tab=hist">Ver todos</a></div>` + W.slice(0, MOBILE ? 2 : 4).map(workoutCard).join('') : '');
   view.innerHTML = cols(main, hook('inicioSide') + profileMini());
 }
@@ -1012,7 +1012,7 @@ function renderProgreso(params) {
       <a class="tile" href="#/logros"><span class="tic c-gold"><i class="ic ic-trophy"></i></span><span><b>Logros</b><span class="m">${ach.filter(x => x.ok).length} de ${ach.length}${st.n ? ` · racha ${st.n} sem` : ''}</span></span></a>
       <a class="tile" href="#/tecnica"><span class="tic c-violet"><i class="ic ic-video"></i></span><span><b>Técnica</b><span class="m">${avg != null ? 'Nota media ' + fmtN(avg) : 'Analiza una serie'}</span></span></a>
       <a class="tile" href="#/estadisticas"><span class="tic c-lime"><i class="ic ic-chart"></i></span><span><b>Estadísticas</b><span class="m">Estancamiento y más</span></span></a>
-      <a class="tile" href="#/amigos"><span class="tic c-mint"><i class="ic ic-users"></i></span><span><b>Ranking</b><span class="m">Amigos y comunidad</span></span></a></div>`;
+      <a class="tile" href="#/amigos"><span class="tic c-mint"><i class="ic ic-users"></i></span><span><b>Ranking</b><span class="m">Amigos y comunidad</span></span></a>${hook('progTiles')}</div>`;
   else h = statsCard() + recentPRs() + hook('meas') + measCard() + `<div class="tiles"><a class="tile" href="#/medidas"><span class="tic c-mint"><i class="ic ic-ruler"></i></span><span><b>Medidas</b><span class="m">Historial completo</span></span></a><a class="tile" href="#/fotos"><span class="tic c-violet"><i class="ic ic-body"></i></span><span><b>Fotos</b><span class="m">Comparar progreso</span></span></a></div>`;
   view.innerHTML = MOBILE ? tabs + h : cols(tabs + h, recsCard() + calCard());
 }
@@ -1462,6 +1462,7 @@ function route() {
   document.querySelectorAll('#nav a, #side a').forEach(a => a.classList.toggle('on', a.dataset.n === (navMap[top] || EXT.nav[top])));
   delete view.dataset.rid; delete view.dataset.ld; view.onclick = null;
   if (window.Tecnica && window.Tecnica.leave) window.Tecnica.leave();
+  if (view._leave) { try { view._leave(); } catch (e) {} view._leave = null; }
   closeModal();
   try {
     switch (top) {

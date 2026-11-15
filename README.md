@@ -15,6 +15,7 @@ public/
   progreso.js    Puntos, rachas, logros, resumen semanal, estancamiento, peso medio y fotos (bloque 4)
   seguimiento.js Avisos, "me molesta", comentarios, cuestionarios, privacidad y comunidad (bloques 3 y 6)
   tecnica.js     Análisis de técnica por vídeo con MediaPipe (en el dispositivo)
+  cardio.js      Carrera y bici por GPS: mapa, ritmo por km, récords, GPX (bloque 7)
   ejercicios.js  Biblioteca de ejercicios (nombres de Hevy)
   imagenes.js    Fotos de ejercicios de free-exercise-db (licencia Unlicense)
   sw.js          Service worker (funciona sin conexión)
@@ -42,6 +43,7 @@ sh tests/run.sh   # arranca un servidor con base de datos vacía para cada prueb
 - `t10` a `t13`: cuentas e invitaciones, rutinas de entrenador, entreno (RIR, récords, kg/lb) y los bloques 2 a 6.
 - `sec3`, `sec4`: XSS entre cuentas, límites de login y sesiones.
 - `sec5`: URLs y cuerpos mal formados, cabeceras, límites de registro e invitación, contraseña mínima.
+- `cardio`: grabación por GPS con posiciones simuladas, parciales, mapa, guardado y GPX.
 - `sec6`: dos cuentas en el mismo dispositivo no comparten nada en memoria.
 
 ## Despliegue en Easypanel
@@ -68,5 +70,16 @@ A tener en cuenta:
 - **La primera cuenta que se registra es la de administrador.** Si alguna vez se despliega con el volumen `/data` vacío, regístrate tú antes de compartir el enlace.
 - Un entrenador puede asignarse cualquier usuario (decisión actual); el usuario lo limita con sus ajustes de privacidad.
 - El token de sesión se guarda en `localStorage`: la protección frente a su robo es la CSP y el escapado de todo el contenido.
+
+## Mapas
+
+El mapa se dibuja en un `<canvas>` propio (sin librerías) con teselas de CARTO sobre datos de
+OpenStreetMap, que es gratis para un uso como este y hay que atribuir: la atribución va pintada
+en la esquina del mapa. Si las teselas no cargan, se sigue viendo el recorrido sobre fondo oscuro.
+Los dominios están permitidos en la CSP (`img-src`), así que al cambiar de proveedor hay que tocar
+también `CSP` en `server.js`.
+
+El recorrido se guarda como polilínea codificada (unos 3 KB por salida), dentro de los datos del
+usuario: funciona sin conexión y se sincroniza como todo lo demás.
 
 Ver `PENDIENTE.md` para lo que falta.

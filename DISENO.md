@@ -103,6 +103,15 @@ Los textos y el orden de los menús se cambian directamente en ese HTML. `class=
 | `.empty` | Mensaje de lista vacía |
 | `.authbox` | Caja de inicio de sesión y registro |
 | `.exph` | Fotos grandes en la ficha del ejercicio |
+| `.cmap` / `.cmapc` | Mapa: caja y lienzo. `.cmap.big` es el de la pantalla de grabación |
+| `.bignum` | Cifra grande con su unidad (los km mientras corres) |
+| `.cstats` | Tres recuadros de datos en vivo (tiempo, ritmo, desnivel) |
+| `.stats3` | Rejilla de datos en tres columnas, sin recuadro |
+| `.gpsb` | Estado del GPS. Variantes `.ok`, `.mid`, `.bad` |
+| `.splits` + `.sbar` | Tabla de parciales por kilómetro con su barra |
+| `.mini` | Miniatura SVG del recorrido en la lista de actividades |
+| `#cbar` | Barra flotante mientras se graba una salida (como `#wbar`) |
+| `.lockov` | Pantalla de bloqueo para llevar el móvil en el bolsillo |
 | `.mut`, `.sm`, `.xs`, `.b` | Utilidades de texto |
 | `.kick` | Rótulo pequeño en versalitas (cabecera y tarjetas) |
 | `.tabs` | Pestañas en píldora (Plan, Progreso); la activa en blanco |
@@ -127,7 +136,7 @@ Son máscaras SVG en CSS: `<i class="ic ic-nombre"></i>`. Toman el color del tex
 
 Cada icono es una regla `.ic-nombre{--m:url("data:image/svg+xml,...")}` en `index.html`, con trazo de 2.2 sobre una caja de 24×24. Para añadir uno, copia una regla y cambia el `path`.
 
-Disponibles: `home dumbbell clipboard video user users gear target timer trophy trash folder plus chart ruler calendar download upload import undo pencil copy swap check x up down angle body phone bell scissors lock alert ok warn info arrow dots back link logout share key bulb`.
+Disponibles: `home dumbbell clipboard video user users gear target timer trophy trash folder plus chart ruler calendar download upload import undo pencil copy swap check x up down angle body phone bell scissors lock alert ok warn info arrow dots back link logout share key bulb run bike walk mountain`.
 
 Nota: no se usan emojis ni atributos `onclick` (la política de seguridad CSP los bloquea). Los botones funcionan con `data-a="accion"`.
 
@@ -149,6 +158,9 @@ Nota: no se usan emojis ni atributos `onclick` (la política de seguridad CSP lo
 | Entrenadores (lista de usuarios) | `#/entrenadores` | `renderEntrenadores` | `app.js` |
 | Ficha de un usuario | `#/cliente/ID` | `renderCliente` | `app.js` |
 | Técnica IA | `#/tecnica` | `Tecnica.render` | `tecnica.js` |
+| Carrera y bici | `#/cardio` | `renderList` | `cardio.js` |
+| Grabando (GPS en vivo) | `#/cardio/grabar` | `renderLive` | `cardio.js` |
+| Detalle de una salida | `#/cardio/ID` | `renderDetail` | `cardio.js` |
 | Crear plan | `#/plan` | `X.routes.plan` | `programa.js` |
 | Logros | `#/logros` | `X.routes.logros` | `progreso.js` |
 | Fotos de progreso | `#/fotos` | `X.routes.fotos` | `progreso.js` |
@@ -166,6 +178,7 @@ Gráficas: `lineChart` y `barChart` en `app.js` generan SVG; sus colores están 
 3. Al cambiar cualquier archivo de `public/`, **subir el número de `CACHE` en `public/sw.js`** (`entreno-v16` → `v17`). Si no, los móviles siguen viendo la versión anterior.
 4. Probar en los dos modos (ventana estrecha y ancha) y pasar `sh tests/run.sh`. Las pruebas buscan textos y `data-a`, así que cambiar colores y tamaños no las rompe; cambiar textos de botones sí puede.
 5. Respetar `env(safe-area-inset-*)` en lo que vaya pegado a los bordes: es lo que evita que el iPhone tape la cabecera y el menú.
+6. El menú inferior **flota por encima** del contenido. `main` ya reserva el hueco de abajo (`padding-bottom`), y `body.hasbar` / `body.hasrest` lo amplían cuando hay barras flotantes. Si se tocan esos valores hay que comprobar que se llega al último botón de cada pantalla.
 
 ## 9. Ver los cambios en local
 

@@ -6,7 +6,7 @@ PWA de entrenamiento tipo Hevy. Responde siempre en español, de forma clara y c
 
 - `server.js`: servidor Node sin dependencias (`node:sqlite`). API en `/api/*` y archivos de `public/`.
 - `public/index.html`: todos los estilos (bloque `<style>`), iconos y esqueleto de la página.
-- `public/app.js`: núcleo y la mayoría de pantallas. `programa.js`, `progreso.js`, `seguimiento.js` y `tecnica.js` son módulos que se enganchan con `App.on(...)`, `App.EXT.routes` y `App.EXT.actions`.
+- `public/app.js`: núcleo y la mayoría de pantallas. `programa.js`, `progreso.js`, `seguimiento.js`, `tecnica.js` y `cardio.js` son módulos que se enganchan con `App.on(...)`, `App.EXT.routes` y `App.EXT.actions`.
 - `DISENO.md`: guía del diseño (colores, componentes, iconos, qué función pinta cada pantalla). **Léela antes de tocar la interfaz.**
 - `README.md`: cómo ejecutar, probar y desplegar. `PENDIENTE.md`: lo que falta.
 
@@ -22,7 +22,8 @@ node --check server.js public/app.js       # comprobación rápida de sintaxis
 
 - Sin frameworks, sin build y sin dependencias npm en la app.
 - Escapar con `esc()` todo dato que se meta en HTML. Nada de `onclick` ni scripts en línea (los bloquea la CSP): usar `data-a="accion"`.
-- Los pesos se guardan siempre en kg; se convierten al mostrar (`fW`, `toU`, `fromU`).
+- Los pesos se guardan siempre en kg; se convierten al mostrar (`fW`, `toU`, `fromU`). Las distancias de cardio, en metros.
+- El menú inferior flota sobre el contenido: cualquier pantalla nueva necesita el hueco de abajo que ya da `main` (no quitarlo).
 - Al cambiar algo de `public/`, subir el número de `CACHE` en `public/sw.js`.
 - Lo que una cuenta enseña a otra pasa por `clean()` en el servidor y respeta los ajustes de privacidad (`shareOf`).
 - Pasar las pruebas antes de dar un cambio por terminado.

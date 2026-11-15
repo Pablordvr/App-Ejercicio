@@ -23,11 +23,23 @@ Funciona con reglas en el dispositivo, sin servicios externos de IA.
 
 **Bloque 6 — Comunidad:** compartir entrenos con amigos (opcional), seguir, actividad, “me gusta” y ranking semanal por puntos.
 
+**Bloque 7 — Carrera y bici (tipo Strava):** grabación por GPS de carrera, trail, bici y caminata con mapa en vivo,
+distancia, tiempo en marcha con pausa automática, ritmo (min/km) o velocidad (km/h) según el deporte, parciales por kilómetro,
+desnivel positivo, calorías aproximadas, bloqueo de pantalla para el bolsillo, aviso por kilómetro, recuperación si se corta la grabación,
+mapa del recorrido con teselas y miniatura en la lista, totales por semana/30 días/histórico, récords de 1, 5, 10 y 21 km,
+entrada manual (cinta o bici estática), e importación y exportación de GPX.
+
 ## Pendiente (necesita algo que no se puede hacer solo con código)
 
 - **Pagos y suscripciones:** hace falta una cuenta de Stripe (o similar), claves y aspectos legales/fiscales.
 - **Gimnasios, marca blanca y app en las tiendas:** cuentas de desarrollador de Apple/Google y empaquetar la app (por ejemplo con Capacitor).
 - **Notificaciones push reales:** necesitan claves VAPID y servicio de envío; hoy los avisos se ven al abrir la app (campana con contador).
+- **Grabar el GPS con la pantalla apagada:** en el iPhone, una app web deja de recibir posiciones al bloquear el móvil o cambiar de app.
+  Mientras se graba se mantiene la pantalla encendida (Wake Lock) y se avisa de los cortes, pero no hay forma de evitarlo sin una app nativa.
+- **Sincronizar con Strava o Garmin:** haría falta registrar una aplicación y OAuth en cada servicio. De momento, GPX a mano en los dos sentidos.
+- **Segmentos y clasificaciones por tramo:** necesitan comparar recorridos de mucha gente en un servidor; no tiene sentido para un grupo pequeño.
+- **Pulsómetro y sensores Bluetooth:** Safari en iPhone no da acceso a Bluetooth; solo desde una app nativa.
+- **Cardio en el ranking de amigos y en los logros:** hoy los puntos y el ranking solo cuentan los entrenos de fuerza.
 - **Apple Health / Google Fit y Apple Watch:** solo desde una app nativa.
 - **Vídeos propios de cada ejercicio:** hay que grabarlos o licenciarlos.
 - **Rutinas con IA generativa:** el generador actual es por reglas; usar un modelo de lenguaje requiere una clave de API y coste por uso.

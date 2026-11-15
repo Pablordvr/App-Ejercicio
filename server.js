@@ -45,21 +45,23 @@ const purgeSessions = () => run('DELETE FROM sessions WHERE created<?', Date.now
 purgeSessions(); setInterval(purgeSessions, 864e5).unref();
 const DUMMY = hash('x'); // para que el login tarde lo mismo exista o no el email
 // Limpia datos que se enseñan a otra cuenta (entrenador <-> usuario): números como números, ids sin caracteres raros
-const NUMK = new Set(['kg', 'reps', 'rpe', 'rir', 'score', 'value', 'rest', 'date', 'start', 'end', 'tkg', 'treps', 'created', 'updated', 'points', 'records', 'volume', 'lvl', 'sleep', 'energy']);
+const NUMK = new Set(['kg', 'reps', 'rpe', 'rir', 'score', 'value', 'rest', 'date', 'start', 'end', 'tkg', 'treps', 'created', 'updated', 'points', 'records', 'volume', 'lvl', 'sleep', 'energy', 'dist', 'elev', 'moving', 'km', 's', 'gps', 'gap', 'lat', 'lon']);
 const IDK = new Set(['id', 'exId', 'forUser', 'routineId', 'ss']);
+const POLY = /[^\x3f-\x7e]/g; // la polilínea del recorrido solo usa ASCII imprimible
 function clean(v, k) {
   if (Array.isArray(v)) return v.map(x => clean(x));
   if (v && typeof v === 'object') { const o = {}; for (const [kk, x] of Object.entries(v)) if (kk !== '__proto__') o[kk] = clean(x, kk); return o; }
   if (typeof v !== 'string') return v;
   if (NUMK.has(k)) return v.replace(/[^0-9.,:\- ]/g, '').slice(0, 20);
   if (IDK.has(k)) return v.replace(/[^\w-]/g, '').slice(0, 64);
-  if (k === 'type') return v.replace(/[^\w]/g, '').slice(0, 10);
+  if (k === 'type' || k === 'sport') return v.replace(/[^\w]/g, '').slice(0, 10);
+  if (k === 'poly') return v.replace(POLY, '').slice(0, 60000);
   if (k === 'thumb') return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : '';
   return v;
 }
 
 const CSP = ["default-src 'self'", "script-src 'self' https://cdn.jsdelivr.net/npm/@mediapipe/ 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com", "media-src 'self' blob:", "worker-src 'self' blob:",
+  "img-src 'self' data: blob: https://cdn.jsdelivr.net https://raw.githubusercontent.com https://a.basemaps.cartocdn.com https://b.basemaps.cartocdn.com https://c.basemaps.cartocdn.com https://d.basemaps.cartocdn.com", "media-src 'self' blob:", "worker-src 'self' blob:",
   "connect-src 'self' https://cdn.jsdelivr.net/npm/@mediapipe/ https://storage.googleapis.com/mediapipe-models/", "object-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "form-action 'self'"].join('; ');
 const SEC = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Strict-Transport-Security': 'max-age=31536000',
   'Cross-Origin-Opener-Policy': 'same-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()' };
