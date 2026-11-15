@@ -249,14 +249,17 @@ async function boot() {
   if (!extBooted) { extBooted = true; fire(EXT.onBoot); }
   fire(EXT.onLogin);
 }
+let authReg = null; // null = lo decide la pantalla; true/false = lo ha elegido la persona
 async function renderAuth() {
   document.body.classList.add('auth');
   const [path, qs] = (location.hash || '').slice(1).split('?');
   const code = path === '/registro' ? new URLSearchParams(qs || '').get('code') : null;
-  let first = false, role = null, err = '';
-  try { first = !(await api('/status')).hasUsers; } catch (e) { err = e.message; }
+  let first = false, open = false, role = null, err = '';
+  try { const st = await api('/status'); first = !st.hasUsers; open = !!st.open; } catch (e) { err = e.message; }
   if (code) { try { role = (await api('/invite-info?code=' + encodeURIComponent(code))).role; } catch (e) { err = e.message; } }
-  const reg = first || !!role;
+  // Con un solo link: el registro está abierto y desde la misma pantalla se puede crear cuenta
+  if (authReg === null && open && !code && path === '/registro') authReg = true;
+  const reg = first || !!role || (open && authReg === true);
   const roleTxt = first ? 'Crea la cuenta de administrador' : role === 'trainer' ? 'Te han invitado como entrenador' : role ? 'Te han invitado a Entreno' : '';
   view.innerHTML = `<div class="authbox"><div class="logo" style="margin-bottom:6px">ENTRENO</div>
     <h2 style="margin:0 0 4px">${reg ? 'Crear cuenta' : 'Iniciar sesión'}</h2>${roleTxt ? `<div class="sm mut" style="margin-bottom:12px">${roleTxt}</div>` : ''}
@@ -265,13 +268,17 @@ async function renderAuth() {
     <label class="sm mut">Contraseña</label><input name="pass" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" ${reg ? 'minlength="8"' : ''} required>
     <div class="sm" id="autherr" style="color:var(--bad);min-height:18px;margin:8px 0">${esc(err)}</div>
     <button class="btn btn-p btn-w" type="submit">${reg ? 'Crear cuenta' : 'Entrar'}</button></form>
-    ${!reg ? '<div class="xs mut" style="margin-top:14px">¿No tienes cuenta? Pide un link de invitación.</div>' : (!first ? '<div class="xs mut" style="margin-top:14px"><a href="#/inicio">Ya tengo cuenta</a></div>' : '')}</div>`;
+    ${first ? '' : !reg
+      ? `<div class="sm mut" style="margin-top:16px">¿No tienes cuenta? ${open ? '<a href="#" data-a="authReg">Crear una</a>' : 'Pide un link de invitación.'}</div>`
+      : `<div class="sm mut" style="margin-top:16px">¿Ya tienes cuenta? <a href="#" data-a="authLogin">Entrar</a></div>`}</div>`;
+  view.querySelectorAll('[data-a=authReg],[data-a=authLogin]').forEach(a => a.onclick = ev => { ev.preventDefault(); authReg = a.dataset.a === 'authReg'; renderAuth(); });
   $('#authf').onsubmit = async ev => {
     ev.preventDefault();
     const f = Object.fromEntries(new FormData(ev.target)); const btn = ev.target.querySelector('button'); btn.disabled = true;
     try {
       const r = await api(reg ? '/register' : '/login', { method: 'POST', auth: true, body: Object.assign(f, { code }) });
       API.token = r.token; API.user = r.user; localStorage.setItem('entreno-token', r.token); localStorage.setItem('entreno-user', JSON.stringify(r.user));
+      authReg = null;
       if (location.hash.startsWith('#/registro')) history.replaceState(null, '', '#/inicio');
       boot();
     } catch (e) { $('#autherr').textContent = e.message; btn.disabled = false; }
@@ -1168,7 +1175,7 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-a]'); if (!el || (el.closest('#modal') && !el.closest('.passthru'))) return;
   const a = el.dataset.a, d = el.dataset, ei = +d.ei, si = +d.si;
   const R = () => db.routines.find(r => r.id === view.dataset.rid);
-  if (TACT.has(a)) return trainerAction(a, d);
+  if (TACT.has(a)) return trainerAction(a, d, el);
   if (EXT.actions[a]) return EXT.actions[a](d, el);
   switch (a) {
     case 'openW': return go('#/workout/' + d.id);
@@ -1340,7 +1347,8 @@ async function renderEntrenadores() {
   view.innerHTML = '<div class="empty">Cargando…</div>';
   const lid = view.dataset.ld = uid();
   let users = [], inv = null;
-  try { users = (await api('/trainer/users')).users; if (API.user.admin) inv = await api('/admin/invites'); }
+  let openReg = false;
+  try { users = (await api('/trainer/users')).users; if (API.user.admin) { inv = await api('/admin/invites'); openReg = !!(await api('/status')).open; } }
   catch (e) { if (view.dataset.ld === lid) view.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   if (view.dataset.ld !== lid) return;
   const mine = users.filter(u => u.assigned).sort((a, b) => (b.alerts || 0) - (a.alerts || 0) || (a.last || 0) - (b.last || 0));
@@ -1352,9 +1360,17 @@ async function renderEntrenadores() {
     <button class="ib" data-a="copyInv" data-v="${esc(invUrl(inv[role]))}" title="Copiar"><i class="ic ic-copy"></i></button>
     ${navigator.share ? `<button class="ib" data-a="shareInv" data-v="${esc(invUrl(inv[role]))}" data-r="${role}" title="Compartir"><i class="ic ic-share"></i></button>` : ''}
     <button class="ib" data-a="regenInv" data-v="${role}" title="Crear link nuevo"><i class="ic ic-undo"></i></button></div></div>`;
+  const appUrl = location.origin + location.pathname;
   const right = inv ? `<div class="card"><h3><i class="ic ic-link"></i> Invitar amigos</h3>
-      ${invRow('user', 'Link para usuarios')}${invRow('trainer', 'Link para entrenadores')}
-      <div class="xs mut">Quien se registre con cada link entra con ese rol. Si creas un link nuevo, el anterior deja de funcionar.</div></div>
+      <label class="row sm" style="margin:0 0 10px;cursor:pointer"><span class="sp">Cualquiera con el link de la app puede crear cuenta</span><input type="checkbox" data-a="openReg" ${openReg ? 'checked' : ''} style="width:auto"></label>
+      ${openReg ? `<div style="margin-bottom:12px"><div class="b sm" style="margin-bottom:4px">Link de la app</div>
+        <div class="row"><input readonly value="${esc(appUrl)}" style="flex:1;min-width:0" data-sel="1">
+        <button class="ib" data-a="copyInv" data-v="${esc(appUrl)}" title="Copiar"><i class="ic ic-copy"></i></button>
+        ${navigator.share ? `<button class="ib" data-a="shareInv" data-v="${esc(appUrl)}" data-r="user" title="Compartir"><i class="ic ic-share"></i></button>` : ''}</div>
+        <div class="xs mut" style="margin-top:4px">Con este link entran los que ya tienen cuenta y se registran los nuevos. Ciérralo cuando estéis todos.</div></div>`
+       : invRow('user', 'Link para usuarios')}
+      ${invRow('trainer', 'Link para entrenadores')}
+      <div class="xs mut">El link de entrenador siempre hace falta para entrar como entrenador. Si creas un link nuevo, el anterior deja de funcionar.</div></div>
     <div class="card"><h3>Todas las cuentas</h3><div class="list">${users.map(u => `<div class="it"><div class="sp"><div class="b sm">${esc(u.name)}</div><div class="xs mut">${esc(u.email)}</div></div>
       <select data-a="setRole" data-id="${esc(u.id)}" style="width:auto;padding:4px 6px"><option value="user" ${u.role === 'user' ? 'selected' : ''}>Usuario</option><option value="trainer" ${u.role === 'trainer' ? 'selected' : ''}>Entrenador</option></select>
       <button class="ib" data-a="adminDel" data-id="${esc(u.id)}" data-v="${esc(u.name)}"><i class="ic ic-trash"></i></button></div>`).join('') || '<div class="empty">Todavía no hay más cuentas</div>'}</div></div>` : '';
@@ -1410,11 +1426,12 @@ async function copyText(t) {
   if (ok) return true;
   try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; }
 }
-const TACT = new Set(['copyInv', 'shareInv', 'regenInv', 'adminDel', 'assignU', 'unassign', 'cTab', 'copyR', 'logout', 'chPass']);
-async function trainerAction(a, d) {
+const TACT = new Set(['copyInv', 'shareInv', 'regenInv', 'openReg', 'adminDel', 'assignU', 'unassign', 'cTab', 'copyR', 'logout', 'chPass']);
+async function trainerAction(a, d, el) {
   switch (a) {
     case 'copyInv': copyText(d.v).then(ok => toast(ok ? 'Link copiado' : 'No se pudo copiar; mantén pulsado el link para copiarlo')); return true;
     case 'shareInv': try { await navigator.share({ title: 'Entreno', text: d.r === 'trainer' ? 'Únete a Entreno como entrenador' : 'Únete a Entreno', url: d.v }); } catch (e) {} return true;
+    case 'openReg': try { await api('/admin/open', { method: 'POST', body: { open: el.checked ? 1 : 0 } }); toast(el.checked ? 'Cualquiera con el link puede registrarse' : 'Registro cerrado: ahora hace falta invitación'); } catch (e) { toast(e.message); } route(); return true;
     case 'regenInv': if (await ask('¿Crear un link nuevo? El link anterior dejará de funcionar.')) { try { await api('/admin/invites/' + d.v, { method: 'POST' }); toast('Link nuevo creado'); } catch (e) { toast(e.message); } route(); } return true;
     case 'adminDel': if (await ask(`¿Borrar la cuenta de ${d.v} y todos sus datos? No se puede deshacer.`, 'Borrar', true)) { try { await api('/admin/users/' + d.id, { method: 'DELETE' }); toast('Cuenta borrada'); } catch (e) { toast(e.message); } route(); } return true;
     case 'assignU': {

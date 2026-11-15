@@ -20,7 +20,12 @@ CREATE INDEX IF NOT EXISTS ev_to ON events(to_id, created);
 CREATE INDEX IF NOT EXISTS ev_from ON events(from_id, created);
 CREATE TABLE IF NOT EXISTS photos(id TEXT PRIMARY KEY, user_id TEXT NOT NULL, date INTEGER, pose TEXT, data TEXT, created INTEGER);
 CREATE INDEX IF NOT EXISTS ph_user ON photos(user_id, date);
-CREATE TABLE IF NOT EXISTS follows(follower TEXT NOT NULL, followee TEXT NOT NULL, PRIMARY KEY(follower, followee));`);
+CREATE TABLE IF NOT EXISTS follows(follower TEXT NOT NULL, followee TEXT NOT NULL, PRIMARY KEY(follower, followee));
+CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);`);
+// Registro abierto: con el link de la app basta para crear cuenta. Por defecto sí, para no tener que repartir dos links.
+const meta = (k, d) => { const r = q1('SELECT v FROM meta WHERE k=?', k); return r ? r.v : d; };
+const setMeta = (k, v) => run('INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v', k, String(v));
+const openReg = () => meta('open', '1') === '1';
 
 const rid = (n = 12) => crypto.randomBytes(n).toString('base64url');
 const hash = (p, salt = rid(12)) => salt + ':' + crypto.scryptSync(p, salt, 32).toString('hex');
@@ -99,7 +104,7 @@ function trainerRoutines(uid) {
 
 async function api(req, res, p) {
   const m = req.method, ip = clientIp(req);
-  if (p === '/api/status' && m === 'GET') return send(res, 200, { hasUsers: !!q1('SELECT 1 FROM users LIMIT 1') });
+  if (p === '/api/status' && m === 'GET') return send(res, 200, { hasUsers: !!q1('SELECT 1 FROM users LIMIT 1'), open: openReg() });
   if (p === '/api/invite-info' && m === 'GET') {
     if (limited(ip)) return send(res, 429, { error: 'Demasiados intentos. Espera unos minutos.' });
     const code = new URL(req.url, 'http://x').searchParams.get('code'), i = code && q1('SELECT role FROM invites WHERE code=?', code);
@@ -114,7 +119,12 @@ async function api(req, res, p) {
     if (pass.length < MIN_PASS) return send(res, 400, { error: `La contraseña debe tener al menos ${MIN_PASS} caracteres` });
     const first = !q1('SELECT 1 FROM users LIMIT 1');
     let role = 'trainer'; // la primera cuenta es la del administrador
-    if (!first) { const i = q1('SELECT role FROM invites WHERE code=?', String(b.code || '')); if (!i) { fail(ip); return send(res, 403, { error: 'Necesitas un link de invitación válido' }); } role = i.role; }
+    if (!first) {
+      const code = String(b.code || ''), i = code ? q1('SELECT role FROM invites WHERE code=?', code) : null;
+      if (i) role = i.role;                       // el link de invitación decide el rol
+      else if (code || !openReg()) { fail(ip); return send(res, 403, { error: code ? 'Ese link de invitación ya no vale' : 'El registro está cerrado. Pídele un link de invitación a tu entrenador.' }); }
+      else role = 'user';                         // registro abierto: siempre como usuario, nunca entrenador
+    }
     fail(ip); // cada cuenta creada también cuenta para el límite por IP
     if (q1('SELECT 1 FROM users WHERE email=?', email)) return send(res, 409, { error: 'Ya existe una cuenta con ese email' });
     const u = { id: rid(9), email, name, pass: hash(pass), role, admin: first ? 1 : 0, created: Date.now() };
@@ -224,6 +234,7 @@ async function api(req, res, p) {
 
   // Admin
   if (p.startsWith('/api/admin/') && !admin) return send(res, 403, { error: 'Solo para el administrador' });
+  if (p === '/api/admin/open' && m === 'POST') { const b = await body(req); setMeta('open', b.open ? 1 : 0); return send(res, 200, { open: openReg() }); }
   if (p === '/api/admin/invites' && m === 'GET') { const o = {}; qa('SELECT role,code FROM invites').forEach(r => o[r.role] = r.code); return send(res, 200, o); }
   if ((mm = p.match(/^\/api\/admin\/invites\/(user|trainer)$/)) && m === 'POST') { run('UPDATE invites SET code=? WHERE role=?', rid(9), mm[1]); const o = {}; qa('SELECT role,code FROM invites').forEach(r => o[r.role] = r.code); return send(res, 200, o); }
   if ((mm = p.match(/^\/api\/admin\/users\/([\w-]+)$/)) && m === 'PUT') { const b = await body(req); if (mm[1] === me.id) return send(res, 400, { error: 'No puedes cambiar tu propio rol' }); if (!['user', 'trainer'].includes(b.role)) return send(res, 400, { error: 'Rol no válido' }); run('UPDATE users SET role=? WHERE id=?', b.role, mm[1]); if (b.role === 'user') run('DELETE FROM assignments WHERE trainer_id=?', mm[1]); return send(res, 200, { ok: 1 }); }

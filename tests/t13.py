@@ -10,6 +10,8 @@ def ok(label, cond, extra=''): print(('OK  ' if cond else 'FALLO ')+label, extra
 with sync_playwright() as pw:
     b=pw.chromium.launch()
     P,eP=ctx(b,1300,900); P.goto(U); reg(P,'Pablo','p@t.com')
+    # con el registro abierto no se enseña el link de usuario: lo cerramos para probar las invitaciones
+    P.evaluate("fetch('/api/admin/open',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+localStorage.getItem('entreno-token')},body:'{\"open\":0}'})"); P.wait_for_timeout(500)
     P.goto(U+'#/entrenadores'); P.wait_for_timeout(1000); link=P.evaluate("document.querySelector('#view input[readonly]').value")
     A,eA=ctx(b,390,844); A.goto(link); reg(A,'Ana','a@t.com')
     P.reload(); P.wait_for_timeout(1000); P.click('[data-a=assignU]'); P.wait_for_timeout(500); P.click('#modal [data-x=pick]'); P.wait_for_timeout(900)

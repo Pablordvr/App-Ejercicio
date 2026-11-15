@@ -44,6 +44,7 @@ sh tests/run.sh   # arranca un servidor con base de datos vacía para cada prueb
 - `sec3`, `sec4`: XSS entre cuentas, límites de login y sesiones.
 - `sec5`: URLs y cuerpos mal formados, cabeceras, límites de registro e invitación, contraseña mínima.
 - `cardio`: grabación por GPS con posiciones simuladas, parciales, mapa, guardado y GPX.
+- `registro`: un solo link para entrar y para crear cuenta, y el interruptor del administrador.
 - `sec6`: dos cuentas en el mismo dispositivo no comparten nada en memoria.
 
 ## Despliegue en Easypanel
@@ -67,6 +68,8 @@ huecos en pantallas (`EXT.hooks`, por ejemplo `inicioTop`, `editorTop`, `activeI
 
 A tener en cuenta:
 
+- **El registro está abierto por defecto:** con el link de la app, cualquiera que lo tenga puede crear cuenta (siempre como usuario, nunca como entrenador).
+  El administrador lo cierra desde Entrenadores › Invitar amigos; con él cerrado hace falta link de invitación. Para entrar como entrenador siempre hace falta ese link.
 - **La primera cuenta que se registra es la de administrador.** Si alguna vez se despliega con el volumen `/data` vacío, regístrate tú antes de compartir el enlace.
 - Un entrenador puede asignarse cualquier usuario (decisión actual); el usuario lo limita con sus ajustes de privacidad.
 - El token de sesión se guarda en `localStorage`: la protección frente a su robo es la CSP y el escapado de todo el contenido.

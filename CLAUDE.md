@@ -26,6 +26,7 @@ node --check server.js public/app.js       # comprobación rápida de sintaxis
 - El menú inferior flota sobre el contenido: cualquier pantalla nueva necesita el hueco de abajo que ya da `main` (no quitarlo).
 - Al cambiar algo de `public/`, subir el número de `CACHE` en `public/sw.js`.
 - Lo que una cuenta enseña a otra pasa por `clean()` en el servidor y respeta los ajustes de privacidad (`shareOf`).
+- Con el registro abierto (`meta.open`, por defecto sí), el link de la app sirve para entrar y para crear cuenta; el rol entrenador solo se da por link de invitación.
 - Pasar las pruebas antes de dar un cambio por terminado.
 
 ## Despliegue

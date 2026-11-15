@@ -20,12 +20,14 @@ with sync_playwright() as pw:
     print('1 auth:', txt(p1)[:120])
     p1.fill('input[name=name]','Pablo'); p1.fill('input[name=email]','pablo@test.com'); p1.fill('input[name=pass]','secreto1'); p1.click('#authf button'); p1.wait_for_timeout(1500)
     print('1 tras registro:', p1.evaluate('location.hash'), '| side:', p1.locator('#side').inner_text().replace('\n',' '))
+    # con el registro abierto no se enseña el link de usuario: lo cerramos para probar las invitaciones
+    p1.evaluate("fetch('/api/admin/open',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+localStorage.getItem('entreno-token')},body:'{\"open\":0}'})"); p1.wait_for_timeout(500)
     p1.goto(U+'#/entrenadores'); p1.wait_for_timeout(1200)
-    links=p1.evaluate("[...document.querySelectorAll('#view input[readonly]')].map(i=>i.value)")
+    links=p1.evaluate("[...document.querySelectorAll('#view input[readonly]')].map(i=>i.value).filter(v=>v.includes('code='))")
     print('2 links:', links); p1.screenshot(path='tests/a_entrenadores.png')
     # 3. Ana usuario en móvil
     c2,p2,e2=ctx(b,390,844)
-    p2.goto(links[0].replace('#','?x=1#') if False else links[0]); p2.wait_for_timeout(1000)
+    p2.goto(links[0]); p2.wait_for_timeout(1000)
     print('3 ana registro:', txt(p2)[:120])
     p2.fill('input[name=name]','Ana'); p2.fill('input[name=email]','ana@test.com'); p2.fill('input[name=pass]','secreto1'); p2.click('#authf button'); p2.wait_for_timeout(1500)
     print('3 ana nav:', p2.locator('#nav').inner_text().replace('\n',' '))

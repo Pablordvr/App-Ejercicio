@@ -8,6 +8,8 @@ def reg(p,n,em):
 with sync_playwright() as pw:
     b=pw.chromium.launch()
     p1,e1=ctx(b,1300,850);p1.goto(U);reg(p1,'Pablo','p@t.com')
+    # con el registro abierto no se enseña el link de usuario: lo cerramos para probar las invitaciones
+    p1.evaluate("fetch('/api/admin/open',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+localStorage.getItem('entreno-token')},body:'{\"open\":0}'})"); p1.wait_for_timeout(500)
     p1.goto(U+'#/entrenadores');p1.wait_for_timeout(1000);link=p1.evaluate("document.querySelector('#view input[readonly]').value")
     p2,e2=ctx(b,390,844);p2.goto(link);reg(p2,'Ana','a@t.com')
     p1.reload();p1.wait_for_timeout(1000);p1.click('[data-a=assignU]');p1.wait_for_timeout(500);p1.click('#modal [data-x=pick]');p1.wait_for_timeout(900)
