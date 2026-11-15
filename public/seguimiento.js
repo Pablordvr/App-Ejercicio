@@ -56,7 +56,7 @@ on('inicioTop', () => {
   const P = EV.list.filter(e => e.kind === 'checkin_req' && e.to_id === me() && !answered(e));
   const N = unread().filter(e => e.kind !== 'checkin_req');
   return (P.length ? `<div class="card hl"><div class="row"><div class="sp"><div class="b">${esc(nm(P[0].from_id))} te ha enviado un cuestionario</div><div class="xs mut">2 minutos: sueño, energía, molestias…</div></div><button class="btn btn-p btn-s" data-a="ckAnswer" data-id="${P[0].id}" data-to="${esc(P[0].from_id)}">Responder</button></div></div>` : '')
-    + (N.length ? `<a class="card row" href="#/avisos" style="text-decoration:none;color:inherit"><i class="ic ic-bulb"></i><div class="sp b sm">${N.length} aviso${N.length > 1 ? 's' : ''} nuevo${N.length > 1 ? 's' : ''}</div><span class="mut">›</span></a>` : '');
+    + (N.length ? `<a class="card row" href="#/avisos" style="padding:12px 18px"><span class="pic c-lime" style="width:34px;height:34px;border-radius:10px;display:grid;place-items:center"><i class="ic ic-bell"></i></span><div class="sp b sm">${N.length} aviso${N.length > 1 ? 's' : ''} nuevo${N.length > 1 ? 's' : ''}</div><span class="mut">›</span></a>` : '');
 });
 X.actions.ckAnswer = d => {
   const ans = {};
@@ -81,7 +81,8 @@ on('activeTop', () => {
   if (!(md.sleep && md.energy)) h += `<div class="card"><div class="sm b">¿Cómo llegas hoy?</div>${[['sleep', 'Sueño'], ['energy', 'Energía']].map(([k, l]) => `<div class="row sm" style="margin-top:6px"><span style="width:70px">${l}</span>${[1, 2, 3, 4, 5].map(v => `<span class="chip ${md[k] === v ? 'on' : ''}" data-a="mood" data-k="${k}" data-v="${v}">${v}</span>`).join('')}</div>`).join('')}<div class="xs mut" style="margin-top:4px">1 = muy mal · 5 = genial. Tu entrenador lo verá junto al entreno.</div></div>`;
   return h;
 });
-X.actions.mood = d => { const a = A.active; a.mood = Object.assign({}, a.mood, { [d.k]: +d.v }); A.saveActive(); A.renderActive(); };
+X.actions.mood = d => { const D = db(), k = new Date().toISOString().slice(0, 10), m = D.settings.mood && D.settings.mood.d === k ? D.settings.mood : { d: k }; m[d.k] = +d.v; D.settings.mood = m; A.save();
+  const a = A.active; if (a) { a.mood = Object.assign({}, a.mood, { [d.k]: +d.v }); A.saveActive(); } A.route(); };
 on('exMenu', () => '<div class="it" data-x="pain" style="color:var(--warn)"><i class="ic ic-bulb"></i> Me molesta</div>');
 X.exMenu.pain = ei => {
   const it = A.active.items[ei], name = A.exName(it.exId); let lvl = 0;
@@ -157,7 +158,6 @@ document.addEventListener('change', e => {
 let comTab = 'feed';
 X.nav.amigos = 'inicio';
 on('inicioSide', () => '<a class="card row" href="#/amigos" style="text-decoration:none;color:inherit"><i class="ic ic-users"></i><div class="sp b">Amigos y ranking</div><span class="mut">›</span></a>');
-on('inicioTop', () => A.MOBILE ? '<a class="card row" href="#/amigos" style="text-decoration:none;color:inherit;padding:10px 14px"><i class="ic ic-users"></i><div class="sp b sm">Amigos y ranking semanal</div><span class="mut">›</span></a>' : '');
 X.routes.amigos = async () => {
   A.setHeader('Comunidad', true); A.view.innerHTML = '<div class="empty">Cargando…</div>';
   let r; try { r = await A.api('/community?ws=' + A.weekStart(Date.now())); } catch (e) { A.view.innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }

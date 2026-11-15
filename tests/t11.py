@@ -18,7 +18,7 @@ with sync_playwright() as pw:
     print('editor cue:',p1.evaluate("document.querySelector('textarea[data-r=cue]').value"))
     p1.wait_for_timeout(2000)
     p2.goto(U+'#/rutinas');p2.reload();p2.wait_for_timeout(1800)
-    p2.locator('h3[data-a=editR]').first.click();p2.wait_for_timeout(800);print('vista usuario:',p2.locator('#view').inner_text().replace('\n',' | ')[:300])
+    p2.locator('.rt .body[data-a=editR]').first.click();p2.wait_for_timeout(800);print('vista usuario:',p2.locator('#view').inner_text().replace('\n',' | ')[:300])
     p2.screenshot(path='tests/c_user_view.png')
     p2.click('[data-a=startR]');p2.wait_for_timeout(800)
     print('rest mostrado:',p2.evaluate("document.querySelector('[data-f=rest]').value"),'| cue:',p2.locator('.cue').first.inner_text().replace('\n',' / '))

@@ -75,15 +75,14 @@ function lagging() {
   return L.filter(([, n]) => n < Math.max(4, med * 0.4)).map(([m, n]) => ({ m, n }));
 }
 const dTxt = (a, b, f = A.fmtN) => { const d = a - b; return d ? `<span style="color:${d > 0 ? 'var(--ok)' : 'var(--bad)'}">${d > 0 ? '+' : '−'}${f(Math.abs(d))}</span>` : '<span class="mut">=</span>'; };
+/* Avisos de progreso en Hoy: racha en peligro, estancamiento y músculos rezagados */
 on('inicioTop', () => {
   if (!db().workouts.length) return '';
-  const ws = A.weekStart(Date.now()), cur = weekStats(ws), last = weekStats(ws - WEEK), prev = weekStats(ws - 2 * WEEK), st = streak();
-  const sg = stagnant(), lg = lagging();
-  return `<div class="card"><div class="row"><h3 class="sp" style="margin:0">Tu semana</h3><a class="sm" href="#/logros">${st.n ? `<i class="ic ic-timer"></i> Racha ${st.n} sem.` : 'Logros'}</a></div>
-    <div class="stats"><div><span>Entrenos</span><b>${cur.n}</b></div><div><span>Puntos</span><b>${cur.pts}</b></div><div><span>Volumen</span><b>${A.fW(cur.vol)}</b></div></div>
-    ${last.n ? `<div class="sm" style="margin-top:4px">Semana pasada: ${last.n} entrenos (${dTxt(last.n, prev.n, x => x)}), ${A.fW(last.vol)} (${dTxt(A.toU(last.vol), A.toU(prev.vol))}), ${last.sets} series, ${last.recs} récords, ${last.pts} puntos</div>` : ''}
-    ${!st.thisWeek && st.n ? `<div class="sm" style="margin-top:6px;color:var(--warn)">Entrena esta semana para no perder tu racha de ${st.n} semanas.</div>` : ''}
-    ${sg.length || lg.length ? `<div class="sm" style="margin-top:8px">${sg.slice(0, 2).map(s => `<div>⚠ <b>${esc(A.exName(s.id))}</b> lleva 3 sesiones sin mejorar. <a href="#/estadisticas">Ver</a></div>`).join('')}${lg.length ? `<div>⚠ Músculos con poco trabajo este mes: ${lg.map(x => esc(x.m)).join(', ')}</div>` : ''}</div>` : ''}</div>`;
+  const st = streak(), sg = stagnant(), lg = lagging(), L = [];
+  if (!st.thisWeek && st.n) L.push(`Entrena esta semana para no perder tu racha de ${st.n} semanas.`);
+  sg.slice(0, 2).forEach(s => L.push(`<b>${esc(A.exName(s.id))}</b> lleva 3 sesiones sin mejorar.`));
+  if (lg.length) L.push(`Poco trabajo este mes: ${lg.map(x => esc(x.m)).join(', ')}.`);
+  return L.length ? `<a class="card row" href="#/estadisticas" style="padding:12px 18px;align-items:flex-start"><span class="pic c-amber" style="width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none"><i class="ic ic-warn"></i></span><div class="sp sm">${L.map(x => `<div>${x}</div>`).join('')}</div></a>` : '';
 });
 on('stats', () => {
   const sg = stagnant(), lg = lagging(), st = streak();

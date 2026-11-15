@@ -39,9 +39,10 @@ with sync_playwright() as pw:
     ok('notas de rutina en entreno', 'técnica limpia' in T(A))
     A.click('[data-a=mood][data-k=sleep][data-v="4"]'); A.wait_for_timeout(300); A.click('[data-a=mood][data-k=energy][data-v="3"]'); A.wait_for_timeout(300)
     ok('superserie en entreno', 'Superserie A' in T(A))
-    n=A.locator('[data-a=done][data-ei="0"]').count()
+    n=A.locator('[data-a=selSet][data-ei="0"]').count()
     for si in range(n):
-        A.fill(f'[data-f=kg][data-ei="0"][data-si="{si}"]','40'); A.fill(f'[data-f=reps][data-ei="0"][data-si="{si}"]','8'); A.click(f'[data-a=done][data-ei="0"][data-si="{si}"]'); A.wait_for_timeout(120)
+        if not A.locator(f'[data-a=selSet][data-ei="0"][data-si="{si}"].c').count(): A.click(f'[data-a=selSet][data-ei="0"][data-si="{si}"]'); A.wait_for_timeout(120)
+        A.fill(f'[data-f=kg][data-ei="0"][data-si="{si}"]','40'); A.fill(f'[data-f=reps][data-ei="0"][data-si="{si}"]','8'); A.click(f'[data-a=done][data-ei="0"][data-si="{si}"]'); A.wait_for_timeout(200)
     A.click('[data-a=exMenu][data-ei="1"]'); A.wait_for_timeout(300); A.click('#modal [data-x=pain]'); A.wait_for_timeout(300)
     A.click('#modal [data-l="3"]'); A.fill('#pt','hombro derecho'); A.click('#modal [data-x=s]'); A.wait_for_timeout(1200)
     A.click('[data-a=exMenu][data-ei="1"]'); A.wait_for_timeout(300); A.click('#modal [data-x=alt]'); A.wait_for_timeout(400); ok('alternativas en entreno', A.locator('#modal [data-x=pick]').count()>0); A.click('#modal [data-x=close]')
@@ -77,7 +78,7 @@ with sync_playwright() as pw:
     P.click('[data-a=comTab][data-v=feed]'); P.wait_for_timeout(800); ok('feed con entreno de Ana', 'Ana' in T(P), T(P)[:200])
     P.click('[data-a=like]'); P.wait_for_timeout(1000); P.click('[data-a=comTab][data-v=rank]'); P.wait_for_timeout(800); ok('ranking', 'Ana' in T(P) and 'Esta semana' in T(P), T(P)[:200])
     # ---- progreso
-    A.goto(U+'#/inicio'); A.wait_for_timeout(1000); ok('tu semana', 'Tu semana' in T(A))
+    A.goto(U+'#/inicio'); A.wait_for_timeout(1000); ok('tu semana', 'tu semana' in T(A).lower())
     A.goto(U+'#/logros'); A.wait_for_timeout(600); ok('logros', 'Primer entreno' in T(A))
     A.goto(U+'#/estadisticas'); A.wait_for_timeout(600); ok('estadísticas extra', 'Estancamiento' in T(A) and 'Puntos y racha' in T(A))
     A.goto(U+'#/medidas'); A.wait_for_timeout(600); ok('peso media semanal (1 dato)', True)

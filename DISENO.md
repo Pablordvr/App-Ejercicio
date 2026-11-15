@@ -49,7 +49,7 @@ Colores escritos a mano: `#b48cff` (drop set y superseries), `#4fc3f7`, `#ff8a65
 
 | | Móvil (`body.m`) | Escritorio (`body.w`) |
 |---|---|---|
-| Navegación | `nav#nav`, píldora flotante de cristal; solo la pestaña activa muestra el texto (`.l`) | `aside#side`, barra lateral de 230px |
+| Navegación | `nav#nav`, píldora flotante: 4 pestañas (Hoy, Plan, Progreso, Perfil) + botón central `#fab` (hoja «Entrenar»; con entreno en curso muestra el cronómetro) | `aside#side`, barra lateral de 230px |
 | Contenido | `main` hasta 720px | `main` hasta 1100px, con margen izquierdo de 230px |
 | Modales | Hoja que sube desde abajo | Caja centrada de 560px |
 | Columnas | Una | `.wcols` (contenido + lateral de 300px) y `.wex` (lista de 380px + detalle) |
@@ -95,7 +95,7 @@ Los textos y el orden de los menús se cambian directamente en ese HTML. `class=
 | `.ach`, `.ach.off` | Logro conseguido / pendiente |
 | `.photos` | Rejilla de fotos de progreso (3 columnas, 3:4) |
 | `.prog` > `div` | Barra de progreso |
-| `.cal` | Calendario mensual; `.on` día entrenado |
+| `.cal` | Calendario mensual; `.k0`–`.k5` día entrenado con el color de su rutina (`rColor`), `.hoy` hoy |
 | `.score` | Nota grande del análisis de técnica |
 | `.iss` (+ `.major`, `.good`) | Observación del análisis de técnica |
 | `.vwrap` | Vídeo con el esqueleto dibujado encima |
@@ -104,6 +104,20 @@ Los textos y el orden de los menús se cambian directamente en ese HTML. `class=
 | `.authbox` | Caja de inicio de sesión y registro |
 | `.exph` | Fotos grandes en la ficha del ejercicio |
 | `.mut`, `.sm`, `.xs`, `.b` | Utilidades de texto |
+| `.kick` | Rótulo pequeño en versalitas (cabecera y tarjetas) |
+| `.tabs` | Pestañas en píldora (Plan, Progreso); la activa en blanco |
+| `.hero` | Tarjeta grande lima «Te toca» con flecha circular `.go` |
+| `.tiles` > `.tile` | Rejilla de accesos con icono de color (`.tic` + `.c-lime/.c-mint/.c-amber/.c-violet/.c-gold/.c-red`) |
+| `.prow` | Fila de Perfil con icono `.pic`, título y flecha |
+| `.week` | Semana en tira (L–D); `.d` día hecho, `.hoy` hoy |
+| `.rt` | Tarjeta de rutina con barra de color `.bar .dotN` y botón `.play` |
+| `.seg` | Selector segmentado (check-in, RIR); `.lime` activa en lima |
+| `.setrow` | Chips de series del modo foco; `.d` hecha, `.c` actual |
+| `.st` | Caja grande de kg/reps con `+`/`−` |
+| `.donebtn` | Botón ancho «Serie hecha»; `.undo` para deshacer |
+| `.fprog` | Barra de progreso por ejercicio bajo la cabecera del entreno |
+| `.fab` | Botón central del menú; `.run` muestra el cronómetro |
+| `.map` + `.mleg` | Mapa muscular de Progreso → Cuerpo (`bodyMap`) |
 
 Muchas plantillas llevan además `style="..."` en línea para ajustes puntuales (márgenes, colores sueltos). Para un rediseño a fondo conviene buscarlos: `grep -n 'style="' public/*.js`.
 
@@ -122,15 +136,16 @@ Nota: no se usan emojis ni atributos `onclick` (la política de seguridad CSP lo
 | Pantalla | Ruta | Función | Archivo |
 |---|---|---|---|
 | Acceso y registro | (sin sesión) | `renderAuth` | `app.js` |
-| Inicio | `#/inicio` | `renderInicio` | `app.js` |
+| Hoy (saludo, «Te toca», check-in, anillos) | `#/inicio` | `renderInicio` (`heroCard`, `moodCard`, `weekCard`) | `app.js` |
 | Detalle de un entreno | `#/workout/ID` | `renderWorkout` | `app.js` |
-| Rutinas | `#/rutinas` | `renderRutinas` | `app.js` |
+| Plan (pestañas Rutinas / Calendario / Ejercicios) | `#/rutinas`, `#/calendario`, `#/ejercicios` | `renderRutinas` (`weekStrip`, `routineCard`, `planCal`) | `app.js` |
 | Editor de rutina | `#/rutina/ID` | `renderRutina`, `renderRemoteRutina` | `app.js` |
-| Entreno en curso | `#/entreno` | `renderActive` | `app.js` |
-| Biblioteca de ejercicios | `#/ejercicios` | `renderEjercicios` | `app.js` |
+| Entreno en curso (modo foco: un ejercicio cada vez) | `#/entreno` | `renderActive` (`focusHtml`, `exListHtml`, `setDone`) | `app.js` |
+| Hoja «Entrenar» (botón central) | — | `fabSheet` | `app.js` |
 | Ficha de ejercicio | `#/ejercicio/ID` | `renderEjercicio` | `app.js` |
-| Perfil | `#/perfil` | `renderPerfil` | `app.js` |
-| Estadísticas, Medidas, Calendario, Configuración | `#/estadisticas` etc. | `renderSub` | `app.js` |
+| Progreso (Resumen / Historial / Cuerpo con mapa muscular) | `#/progreso` | `renderProgreso` (`bodyMap`, `recentPRs`) | `app.js` |
+| Perfil (filas con icono) | `#/perfil` | `renderPerfil` (`prow`) | `app.js` |
+| Estadísticas, Medidas, Configuración | `#/estadisticas` etc. | `renderSub` | `app.js` |
 | Entrenadores (lista de usuarios) | `#/entrenadores` | `renderEntrenadores` | `app.js` |
 | Ficha de un usuario | `#/cliente/ID` | `renderCliente` | `app.js` |
 | Técnica IA | `#/tecnica` | `Tecnica.render` | `tecnica.js` |
@@ -148,7 +163,7 @@ Gráficas: `lineChart` y `barChart` en `app.js` generan SVG; sus colores están 
 
 1. **Escapar siempre** el texto que venga de datos con `esc()` al meterlo en una plantilla. Es lo que impide que una cuenta inyecte código en otra.
 2. **Sin `onclick` ni `<script>` en línea**: usar `data-a` y registrar la acción.
-3. Al cambiar cualquier archivo de `public/`, **subir el número de `CACHE` en `public/sw.js`** (`entreno-v15` → `v16`). Si no, los móviles siguen viendo la versión anterior.
+3. Al cambiar cualquier archivo de `public/`, **subir el número de `CACHE` en `public/sw.js`** (`entreno-v16` → `v17`). Si no, los móviles siguen viendo la versión anterior.
 4. Probar en los dos modos (ventana estrecha y ancha) y pasar `sh tests/run.sh`. Las pruebas buscan textos y `data-a`, así que cambiar colores y tamaños no las rompe; cambiar textos de botones sí puede.
 5. Respetar `env(safe-area-inset-*)` en lo que vaya pegado a los bordes: es lo que evita que el iPhone tape la cabecera y el menú.
 

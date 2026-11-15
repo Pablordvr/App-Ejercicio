@@ -163,20 +163,6 @@ X.actions.previewR = d => {
 
 /* ---------- Programa por días: siguiente día y menú de carpeta ---------- */
 const inFolder = f => db().routines.filter(r => !r.forUser && (r.folder || 'Mis rutinas') === f);
-function nextOf(L) {
-  if (!L.length) return null; const ids = L.map(r => r.id);
-  const last = A.sortedW().find(w => ids.includes(w.routineId));
-  return last ? L[(ids.indexOf(last.routineId) + 1) % L.length] : L[0];
-}
-on('folder', (f, L) => { if (L.length < 2) return ''; const n = nextOf(L); return n ? `<div class="sm" style="margin:-4px 4px 8px;color:var(--acc)">Siguiente día del programa: <b>${esc(n.name)}</b> <button class="btn-s btn-p" data-a="startR" data-id="${esc(n.id)}" style="margin-left:6px">Empezar</button></div>` : ''; });
-on('rutinasTop', () => {
-  const last = A.sortedW().find(w => w.routineId && db().routines.some(r => r.id === w.routineId));
-  let h = '';
-  if (last) { const r = db().routines.find(r => r.id === last.routineId), L = inFolder(r.folder || 'Mis rutinas'); const n = L.length > 1 ? nextOf(L) : null;
-    if (n) h += `<div class="card hl"><div class="xs mut">Te toca</div><div class="row"><div class="sp"><div class="b">${esc(n.name)}</div><div class="xs mut">${esc(r.folder || 'Mis rutinas')} · después de ${esc(r.name)}</div></div><button class="btn btn-p btn-s" data-a="startR" data-id="${esc(n.id)}">Empezar</button></div></div>`; }
-  return h + `<div class="grid2" style="margin-bottom:12px"><button class="btn" data-a="express"><i class="ic ic-timer"></i> Entreno exprés</button><button class="btn" data-a="otherPlace"><i class="ic ic-swap"></i> Entreno en otro lugar</button></div>`;
-});
-on('rutinasLinks', () => A.MOBILE ? `<a class="btn" href="#/plan" style="grid-column:span 2"><i class="ic ic-target"></i> Crear plan con cuestionario</a>` : `<a class="it" href="#/plan" style="text-decoration:none;color:inherit"><i class="ic ic-target"></i> <span class="sp b">Crear plan con cuestionario</span></a>`);
 X.actions.fMenu = async d => {
   const f = d.v, L = inFolder(f);
   const m = A.modal(`<h2>${esc(f)}</h2><div class="list">
