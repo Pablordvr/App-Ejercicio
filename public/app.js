@@ -5,7 +5,7 @@ const KEY = 'entreno-db', AKEY = 'entreno-active';
 const $ = (s, el = document) => el.querySelector(s);
 /* Extensiones: los módulos (programa.js, seguimiento.js, progreso.js) se enganchan aquí */
 // onBoot: una vez al cargar la app · onLogin: cada vez que entra una cuenta · onLogout: al salir (para vaciar lo que cada módulo guarda en memoria)
-const EXT = { routes: {}, nav: {}, actions: {}, hooks: {}, exMenu: {}, onFinish: [], onBoot: [], onLogin: [], onLogout: [] };
+const EXT = { routes: {}, nav: {}, actions: {}, hooks: {}, exMenu: {}, onFinish: [], onFinishAsk: [], onStart: [], onBoot: [], onLogin: [], onLogout: [] };
 const on = (n, f) => { (EXT.hooks[n] = EXT.hooks[n] || []).push(f); };
 const fire = L => L.forEach(f => { try { f(); } catch (e) { console.error(e); } });
 const hook = (n, ...a) => (EXT.hooks[n] || []).map(f => { try { return f(...a) || ''; } catch (e) { console.error(e); return ''; } }).join('');
@@ -157,7 +157,7 @@ function migrate(db) {
 let db;
 function normDb(d) {
   if (!d || !d.exercises) d = seed();
-  ['routines','workouts','measures','analyses','folders','cardio'].forEach(k => d[k] = d[k] || []);
+  ['routines','workouts','measures','analyses','folders','cardio','pending'].forEach(k => d[k] = d[k] || []);
   if (!d.sinMuedra) { d.routines.forEach(r => { if (r.folder === 'Muedra') r.folder = ''; }); d.folders = d.folders.filter(f => f !== 'Muedra'); d.sinMuedra = 1; }
   migrate(d);
   d.settings = Object.assign({ rest: 90 }, d.settings || {});
@@ -516,9 +516,11 @@ function exVolLine(it) {
 const targetLine = t => t ? [t.reps && t.reps + ' reps', t.rir !== '' && t.rir != null && 'RIR ' + t.rir, t.rpe !== '' && t.rpe != null && 'RPE ' + t.rpe].filter(Boolean).join(' · ') : '';
 async function startWorkout(name, items, routineId) {
   if (active && !await ask('Ya tienes un entreno en curso. ¿Descartarlo y empezar otro?')) return go('#/entreno');
+  let L = items || [];
+  for (const f of EXT.onStart) { try { L = f(L, routineId) || L; } catch (e) { console.error(e); } }
   active = { id: uid(), name: name || 'Entreno', start: Date.now(), routineId: routineId || null,
-    items: (items || []).map(i => ({ exId: i.exId, rest: i.rest === '' || i.rest == null ? db.settings.rest : i.rest, note: '', cue: i.cue || '', target: i.target ? Object.assign({}, i.target) : null,
-      ss: i.ss || '', sets: i.sets.map(s => ({ type: s.type || 'N', kg: '', reps: '', tkg: s.kg == null ? '' : s.kg, treps: s.reps == null ? '' : s.reps, rir: '', done: false })) })) };
+    items: L.map(i => ({ exId: i.exId, rest: i.rest === '' || i.rest == null ? db.settings.rest : i.rest, note: '', cue: i.cue || '', target: i.target ? Object.assign({}, i.target) : null,
+      ss: i.ss || '', pend: i.pend || '', sets: i.sets.map(s => ({ type: s.type || 'N', kg: '', reps: '', tkg: s.kg == null ? '' : s.kg, treps: s.reps == null ? '' : s.reps, rir: '', done: false })) })) };
   const rr = routineId && db.routines.find(r => r.id === routineId); if (rr && rr.notes) active.notes = rr.notes;
   const md = todayMood(); if (md.sleep && md.energy) active.mood = { sleep: md.sleep, energy: md.energy };
   saveActive(); go('#/entreno');
@@ -618,8 +620,10 @@ async function finishWorkout() {
   db.workouts.push(w);
   if (active.routineId && !(db.routines.find(r => r.id === active.routineId) || {}).remote && await ask('¿Actualizar la rutina con los pesos y repeticiones de hoy?')) {
     const r = db.routines.find(r => r.id === active.routineId);
-    if (r) r.items = active.items.map(i => ({ exId: i.exId, rest: i.rest, target: i.target || null, cue: i.cue || '', ss: i.ss || '', sets: i.sets.map(s => ({ type: s.type, kg: s.kg === '' ? '' : num(s.kg), reps: s.reps === '' ? '' : num(s.reps) })) }));
+    if (r) r.items = active.items.filter(i => !i.pend).map(i => ({ exId: i.exId, rest: i.rest, target: i.target || null, cue: i.cue || '', ss: i.ss || '', sets: i.sets.map(s => ({ type: s.type, kg: s.kg === '' ? '' : num(s.kg), reps: s.reps === '' ? '' : num(s.reps) })) }));
   }
+  save(); // el entreno queda guardado antes de preguntar nada más
+  for (const f of EXT.onFinishAsk) { try { await f(w, active); } catch (e) { console.error(e); } }
   save(); active = null; saveActive(); stopRest(); updWbar();
   toast(w.records ? `¡Entreno guardado! ${w.records} récord${w.records > 1 ? 's' : ''} nuevo${w.records > 1 ? 's' : ''}` : 'Entreno guardado'); go('#/workout/' + w.id);
 }

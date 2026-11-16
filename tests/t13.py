@@ -6,6 +6,7 @@ def ctx(b,w,h):
     p.on('pageerror',lambda x:e.append(str(x)));return p,e
 def reg(p,n,em):
     p.wait_for_timeout(900);p.fill('input[name=name]',n);p.fill('input[name=email]',em);p.fill('input[name=pass]','secreto1');p.click('#authf button');p.wait_for_timeout(1600)
+    p.evaluate("() => { App.db.settings.movePend = false; App.save(); }")   # aquí no se prueba el paso de ejercicios a otro día
 def ok(label, cond, extra=''): print(('OK  ' if cond else 'FALLO ')+label, extra)
 with sync_playwright() as pw:
     b=pw.chromium.launch()

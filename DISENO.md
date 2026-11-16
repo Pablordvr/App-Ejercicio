@@ -91,6 +91,7 @@ Los textos y el orden de los menús se cambian directamente en ese HTML. `class=
 | `.toast` | Aviso flotante, `toast(texto)` |
 | `.cue` | Nota destacada del entrenador (amarilla) |
 | `.sslab` | Etiqueta "Superserie A" |
+| `.pendl` | Etiqueta "Pendiente de Día A" en un ejercicio recuperado de otro día |
 | `.badge` | Contador rojo (avisos sin leer) |
 | `.ach`, `.ach.off` | Logro conseguido / pendiente |
 | `.photos` | Rejilla de fotos de progreso (3 columnas, 3:4) |
@@ -168,6 +169,8 @@ Nota: no se usan emojis ni atributos `onclick` (la política de seguridad CSP lo
 | Comunidad | `#/amigos` | `X.routes.amigos` | `seguimiento.js` |
 
 Los módulos también insertan bloques dentro de pantallas de `app.js` mediante "huecos": `on('inicioTop', () => html)`. Huecos que existen: `inicioTop`, `inicioSide`, `perfilTop`, `perfilPanel`, `perfilLinks`, `stats`, `meas`, `settings`, `workout`, `activeTop`, `activeItem`, `exMenu`, `folder`, `rutinasTop`, `rutinasLinks`, `ssLabel`, `editorTop`, `editorItem`, `editorBottom`, `trainerTop`, `clienteTab`, `clienteW`, `clienteA`. Para saber quién pinta un bloque: `grep -n "on('inicioTop'" public/*.js`.
+
+Además de los huecos, un módulo puede engancharse a `EXT.onStart` (cambiar los ejercicios al empezar un entreno), `EXT.onFinish` y `EXT.onFinishAsk` (preguntar algo al terminar), y `EXT.onLogin` / `EXT.onLogout`.
 
 Gráficas: `lineChart` y `barChart` en `app.js` generan SVG; sus colores están en esas funciones (por defecto `#2f8cff`).
 

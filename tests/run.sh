@@ -6,7 +6,7 @@ dir=""; pid=""
 up() { DATA_DIR="$dir" PORT="$1" node server.js >>"$dir/log" 2>&1 & pid=$!; sleep 1; }
 down() { kill "$pid"; wait "$pid" 2>/dev/null; }
 t() { echo "== $1"; python3 "tests/$1.py" || echo "FALLO: $1"; }
-for x in t10 t11 t12 t13 cardio registro sec5 sec6; do
+for x in t10 t11 t12 t13 cardio registro pendientes sec5 sec6; do
   dir=$(mktemp -d); case $x in sec*) up 8791 ;; *) up 8790 ;; esac
   t "$x"; down; rm -rf "$dir"
 done

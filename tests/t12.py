@@ -5,6 +5,7 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(); c=b.new_context(viewport={'width':390,'height':844},service_workers='block'); p=c.new_page(); errs=[]
     p.on('pageerror',lambda x:errs.append(str(x)))
     p.goto(U); p.wait_for_timeout(900); p.fill('input[name=name]','Pablo'); p.fill('input[name=email]','p@t.com'); p.fill('input[name=pass]','secreto1'); p.click('#authf button'); p.wait_for_timeout(1500)
+    p.evaluate("() => { App.db.settings.movePend = false; App.save(); }")
     def run(kg, finish=True, extra=None):
         p.goto(U+'#/rutinas'); p.wait_for_timeout(800); p.locator('[data-a=startR]').first.click(); p.wait_for_timeout(900)
         n=p.locator('[data-a=selSet][data-ei="0"]').count()

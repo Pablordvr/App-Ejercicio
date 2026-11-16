@@ -29,6 +29,10 @@ desnivel positivo, calorías aproximadas, bloqueo de pantalla para el bolsillo, 
 mapa del recorrido con teselas y miniatura en la lista, totales por semana/30 días/histórico, récords de 1, 5, 10 y 21 km,
 entrada manual (cinta o bici estática), e importación y exportación de GPX.
 
+**Ejercicios que te dejas:** al terminar un entreno con ejercicios sin marcar, la app propone pasarlos al próximo día del programa
+que entrene ese músculo o uno de su familia (un bíceps va a un día de espalda, no a uno de pierna). Aparecen al final de esa rutina
+marcados como pendientes, y desaparecen en cuanto se hacen; la rutina original no se toca. Se desactiva en Configuración.
+
 ## Pendiente (necesita algo que no se puede hacer solo con código)
 
 - **Pagos y suscripciones:** hace falta una cuenta de Stripe (o similar), claves y aspectos legales/fiscales.

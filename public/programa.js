@@ -319,5 +319,109 @@ X.actions.planSave = async () => {
   A.save(); const fu = prof.forUser; plan = null; A.toast('Plan guardado'); A.go(fu ? '#/cliente/' + fu : '#/rutinas');
 };
 
-A.Programa = { tag, alternatives, validate, muscleSets, fitTime, adaptPlace, generate, estMin, PLACES, PAT, INJ, grp, MAJOR };
+
+/* ---------- Ejercicios que te dejas: moverlos al próximo día que toque ese músculo ---------- */
+// Familias de músculos: un bíceps sin hacer encaja en un día de espalda, no en uno de pierna
+const FAM = {
+  tiron: ['Espalda', 'Bíceps', 'Antebrazos', 'Trapecio'],
+  empuje: ['Pecho', 'Hombros', 'Tríceps'],
+  pierna: ['Cuádriceps', 'Isquiotibiales', 'Glúteos', 'Pantorrillas', 'Gemelos', 'Abductores', 'Aductores', 'Espalda baja'],
+  core: ['Abdominales', 'Core']
+};
+const famOf = m => Object.keys(FAM).find(k => FAM[k].includes(grp(m))) || '';
+const pendOn = () => db().settings.movePend !== false;
+
+// Los demás días del mismo programa, empezando por el siguiente y dando la vuelta
+function dayList(r) {
+  const L = db().routines.filter(x => !!x.remote === !!r.remote && (x.folder || '') === (r.folder || '') && (x.forUser || '') === (r.forUser || ''));
+  const i = L.findIndex(x => x.id === r.id);
+  return i < 0 ? L.filter(x => x.id !== r.id) : L.slice(i + 1).concat(L.slice(0, i));
+}
+// Primer día que entrena ese músculo o uno de su familia
+function pickDay(exId, from) {
+  const e = A.exById(exId); if (!e) return null;
+  const g = grp(e.muscle), f = famOf(e.muscle);
+  for (const r of dayList(from)) {
+    for (const it of r.items || []) {
+      const x = A.exById(it.exId); if (!x) continue;
+      if (grp(x.muscle) === g || (f && famOf(x.muscle) === f)) return r;
+    }
+  }
+  return null;
+}
+const pendOf = id => (db().pending || []).filter(p => p.to === id);
+
+function movedModal(rows, from) {
+  return new Promise(res => {
+    const m = A.modal(`<div class="grab"></div><h2 style="margin:0 0 4px">Te has dejado ${rows.length} ejercicio${rows.length > 1 ? 's' : ''}</h2>
+      <div class="sm mut" style="margin-bottom:14px">Puedo pasarlos al próximo día que toque ese músculo. Aparecerán al final de esa rutina y desaparecen en cuanto los hagas.</div>
+      ${rows.map((r, i) => `<div class="card" style="margin-bottom:8px"><label class="row sm" style="cursor:pointer;gap:10px">
+        <input type="checkbox" data-i="${i}" checked style="width:auto;flex:none">
+        <span class="sp b" style="min-width:0">${esc(A.exName(r.it.exId))}</span></label>
+        <div class="row sm" style="margin-top:8px"><span class="mut" style="flex:none">Pasarlo a</span>
+          <select data-d="${i}" class="sp">${dayList(from).map(d => `<option value="${esc(d.id)}" ${d.id === r.day.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div></div>`).join('')}
+      <div class="row" style="margin-top:6px"><button class="btn sp" data-q="no">No, déjalo</button><button class="btn btn-p sp" data-q="yes">Mover</button></div>
+      <label class="row xs mut" style="margin-top:12px;cursor:pointer"><input type="checkbox" data-q="off" style="width:auto;flex:none"><span class="sp">No volver a preguntarme esto</span></label>`);
+    m.addEventListener('click', e => {
+      const b = e.target.closest('[data-q]'); if (!b || b.dataset.q === 'off') return;
+      e.stopPropagation();
+      const off = m.querySelector('[data-q=off]').checked;
+      const out = b.dataset.q === 'yes' ? rows.map((r, i) => m.querySelector(`[data-i="${i}"]`).checked ? { r, to: m.querySelector(`[data-d="${i}"]`).value } : null).filter(Boolean) : [];
+      A.closeModal(); res({ out, off });
+    });
+  });
+}
+
+X.onFinishAsk.push(async (w, act) => {
+  const D = db();
+  if (!act || !act.routineId) return;
+  const from = D.routines.find(r => r.id === act.routineId); if (!from) return;
+  // lo que estaba pendiente para esta rutina se quita: si sigue sin hacerse vuelve a salir abajo
+  D.pending = (D.pending || []).filter(p => p.to !== from.id && Date.now() - p.date < 90 * A.DAY);
+  if (!pendOn()) return;
+  const skipped = act.items.filter(i => !i.sets.some(s => s.done));
+  if (!skipped.length || !dayList(from).length) return;
+  const rows = skipped.map(it => ({ it, day: pickDay(it.exId, from) })).filter(x => x.day).slice(0, 6);
+  if (!rows.length) return;
+  const { out, off } = await movedModal(rows, from);
+  if (off) D.settings.movePend = false;
+  if (!out.length) return;
+  for (const { r, to } of out) {
+    const i = r.it;
+    D.pending = D.pending.filter(p => !(p.exId === i.exId && p.to === to));
+    D.pending.push({ id: A.uid(), exId: i.exId, to, from: from.name, date: Date.now(),
+      rest: i.rest, cue: i.cue || '', target: i.target || null,
+      sets: i.sets.map(s => ({ type: s.type, kg: s.tkg === '' ? '' : s.tkg, reps: s.treps === '' ? '' : s.treps })) });
+  }
+  D.pending = D.pending.slice(-12);
+  A.toast(out.length > 1 ? `${out.length} ejercicios movidos` : 'Ejercicio movido');
+});
+
+// Al empezar una rutina se añaden al final los ejercicios que quedaron pendientes para ella
+X.onStart.push((items, routineId) => {
+  if (!routineId || !pendOn()) return items;
+  const P = pendOf(routineId); if (!P.length) return items;
+  return items.concat(P.map(p => ({ exId: p.exId, rest: p.rest, cue: p.cue, target: p.target, sets: p.sets, pend: p.from || 'otro día' })));
+});
+on('activeItem', it => it.pend ? `<div class="pendl"><i class="ic ic-undo"></i> Pendiente de ${esc(it.pend)}</div>` : '');
+
+on('rutinasTop', () => {
+  const P = db().pending || []; if (!P.length || !pendOn()) return '';
+  const by = {};
+  P.forEach(p => { const r = db().routines.find(x => x.id === p.to); if (r) (by[r.name] = by[r.name] || []).push(p); });
+  const L = Object.entries(by); if (!L.length) return '';
+  return `<div class="card"><div class="row" style="gap:8px"><span class="tic c-gold" style="flex:none"><i class="ic ic-undo"></i></span>
+    <div class="sp"><div class="b sm">Ejercicios pendientes</div>
+    ${L.map(([n, p]) => `<div class="xs mut">${esc(n)}: ${p.map(x => esc(A.exName(x.exId))).join(', ')}</div>`).join('')}</div>
+    <button class="ib" data-a="pendClear" aria-label="Quitar pendientes"><i class="ic ic-x"></i></button></div></div>`;
+});
+X.actions.pendClear = async () => { if (await A.ask('¿Quitar los ejercicios pendientes? Las rutinas se quedan como estaban.', 'Quitar', true)) { db().pending = []; A.save(); A.route(); } };
+
+on('settings', () => `<div class="card"><h3>Ejercicios que te dejas</h3>
+  <label class="row sm" style="margin:8px 0 0;cursor:pointer"><span class="sp">Preguntarme si quiero pasarlos al próximo día que toque ese músculo</span>
+    <input type="checkbox" data-a="movePend" ${pendOn() ? 'checked' : ''} style="width:auto;flex:none"></label>
+  <div class="xs mut" style="margin-top:6px">Se añaden al final de esa rutina solo una vez; al hacerlos desaparecen y la rutina se queda como estaba.</div></div>`);
+X.actions.movePend = (d, el) => { db().settings.movePend = !!el.checked; A.save(); A.toast(el.checked ? 'Te preguntaré al terminar' : 'No te lo preguntaré más'); };
+
+A.Programa = { tag, alternatives, validate, muscleSets, fitTime, adaptPlace, generate, estMin, PLACES, PAT, INJ, grp, MAJOR, famOf, pickDay, dayList, pendOf };
 })();

@@ -45,6 +45,7 @@ sh tests/run.sh   # arranca un servidor con base de datos vacía para cada prueb
 - `sec5`: URLs y cuerpos mal formados, cabeceras, límites de registro e invitación, contraseña mínima.
 - `cardio`: grabación por GPS con posiciones simuladas, parciales, mapa, guardado y GPX.
 - `registro`: un solo link para entrar y para crear cuenta, y el interruptor del administrador.
+- `pendientes`: los ejercicios que te dejas se mueven al día correcto del programa y desaparecen al hacerlos.
 - `sec6`: dos cuentas en el mismo dispositivo no comparten nada en memoria.
 
 ## Despliegue en Easypanel
