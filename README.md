@@ -11,7 +11,7 @@ server.js        Servidor Node sin dependencias (node:sqlite): API, cuentas, ses
 public/
   index.html     Interfaz, estilos e iconos (máscaras SVG)
   app.js         Núcleo: datos, entreno en curso, rutinas, perfil, entrenadores, router y sistema de extensiones
-  programa.js    Constructor de rutinas y rutinas inteligentes (bloques 2 y 5)
+  programa.js    Constructor de rutinas, generador y rediseño según las guías (bloques 2, 5 y 8)
   progreso.js    Puntos, rachas, logros, resumen semanal, estancamiento, peso medio y fotos (bloque 4)
   seguimiento.js Avisos, "me molesta", comentarios, cuestionarios, privacidad y comunidad (bloques 3 y 6)
   tecnica.js     Análisis de técnica por vídeo con MediaPipe (en el dispositivo)
@@ -46,6 +46,7 @@ sh tests/run.sh   # arranca un servidor con base de datos vacía para cada prueb
 - `cardio`: grabación por GPS con posiciones simuladas, parciales, mapa, guardado y GPX.
 - `registro`: un solo link para entrar y para crear cuenta, y el interruptor del administrador.
 - `pendientes`: los ejercicios que te dejas se mueven al día correcto del programa y desaparecen al hacerlos.
+- `guias`: series directas e indirectas, rangos por nivel y rediseño automático de una rutina.
 - `sec6`: dos cuentas en el mismo dispositivo no comparten nada en memoria.
 
 ## Despliegue en Easypanel
@@ -74,6 +75,19 @@ A tener en cuenta:
 - **La primera cuenta que se registra es la de administrador.** Si alguna vez se despliega con el volumen `/data` vacío, regístrate tú antes de compartir el enlace.
 - Un entrenador puede asignarse cualquier usuario (decisión actual); el usuario lo limita con sus ajustes de privacidad.
 - El token de sesión se guarda en `localStorage`: la protección frente a su robo es la CSP y el escapado de todo el contenido.
+
+## Rutinas según las guías
+
+`programa.js` lleva en `GUIA` las series semanales por músculo y nivel, el rango de repeticiones y la
+frecuencia que recomienda la *Guía de entrenamiento* de Ángel7Real (2019); los RIR y descansos salen
+del mesociclo de Eneko. Son solo los números, no el texto de las guías, que son material de pago.
+
+`volumen()` cuenta las series separando el **trabajo directo** (el músculo es el principal del
+ejercicio) del **indirecto** (aparece como secundario en un multiarticular), y suma el indirecto a la
+mitad. Es lo que permite decir lo que dicen las guías: con muchos remos hacen falta menos curls, y con
+muchos press menos tríceps. `validate()` compara ese total con el rango del nivel, `fitVolume()` sube o
+baja series hasta cuadrarlo y `redesign()` arregla una rutina que ya existe sin tocar el original hasta
+que se acepta.
 
 ## Mapas
 

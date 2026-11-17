@@ -110,20 +110,86 @@ document.addEventListener('change', e => {
 });
 
 /* ---------- Series por músculo, duración estimada y validador ---------- */
+/* Series semanales por músculo, rango de repeticiones y frecuencia, según la
+   Guía de entrenamiento de Ángel7Real (2019). Son los números de la guía, no texto suyo.
+   [mínimo, máximo] por nivel: p = principiante, i = intermedio, a = avanzado. */
+const GUIA = {
+  'Pecho':          { p: [9, 12], i: [12, 18], a: [14, 22], reps: [5, 20],  frec: [1, 3] },
+  'Espalda':        { p: [9, 12], i: [12, 20], a: [18, 25], reps: [5, 15],  frec: [2, 2] },
+  'Hombros':        { p: [6, 12], i: [10, 16], a: [15, 25], reps: [6, 20],  frec: [2, 4] },
+  'Bíceps':         { p: [6, 8],  i: [9, 12],  a: [12, 20], reps: [6, 15],  frec: [2, 4] },
+  'Tríceps':        { p: [3, 9],  i: [8, 14],  a: [12, 18], reps: [6, 20],  frec: [2, 3] },
+  'Antebrazos':     { p: [0, 6],  i: [3, 9],   a: [6, 15],  reps: [12, 20], frec: [1, 3] },
+  'Cuádriceps':     { p: [6, 9],  i: [6, 12],  a: [10, 20], reps: [5, 20],  frec: [1, 3] },
+  'Isquiotibiales': { p: [3, 9],  i: [9, 12],  a: [12, 18], reps: [5, 20],  frec: [1, 3] },
+  'Glúteos':        { p: [3, 6],  i: [6, 12],  a: [10, 16], reps: [5, 20],  frec: [1, 3] },
+  'Pantorrillas':   { p: [6, 9],  i: [9, 15],  a: [15, 22], reps: [6, 15],  frec: [2, 3] },
+  'Abdominales':    { p: [3, 6],  i: [6, 12],  a: [12, 22], reps: [8, 25],  frec: [1, 4] }
+};
+const NIV = { principiante: 'p', intermedio: 'i', avanzado: 'a' };
+const nivelDe = prof => NIV[(prof && prof.level) || (db().settings.plan || {}).level] || 'i';
+const bandaDe = (m, n) => GUIA[m] ? GUIA[m][n] : null;
+// Para una sola sesión se usa una parte del volumen semanal, no el total
+const bandaSes = (m, n, many) => { const b = bandaDe(m, n); return !b ? null : many ? b : [Math.max(1, Math.round(b[0] / 3)), Math.ceil(b[1] / 2)]; };
+// Una serie indirecta (el músculo es secundario) vale media serie directa
+const PESO_IND = 0.5;
+
+/* Series por músculo separando el trabajo directo (el músculo es el principal)
+   del indirecto (es secundario en un multiarticular). Las guías insisten en esto:
+   con muchos remos necesitas menos curl, y con muchos press menos tríceps. */
+function volumen(routines) {
+  const V = {}, add = (m, k, n) => { (V[m] = V[m] || { dir: 0, ind: 0, dias: new Set() })[k] += n; };
+  routines.forEach(r => r.items.forEach(i => {
+    const e = A.exById(i.exId); if (!e) return;
+    const n = i.sets.filter(s => s.type !== 'W').length; if (!n) return;
+    const g = grp(e.muscle);
+    add(g, 'dir', n); V[g].dias.add(r.id || r.name);
+    String(e.secondary || '').split(/[,;]/).map(x => x.trim()).filter(Boolean)
+      .forEach(x => { const g2 = grp(x); if (g2 !== g) add(g2, 'ind', n); });
+  }));
+  for (const m in V) V[m].eff = V[m].dir + V[m].ind * PESO_IND;
+  return V;
+}
+// Compatibilidad: series efectivas por músculo (directas + la mitad de las indirectas)
 function muscleSets(routines) {
-  const c = {};
-  routines.forEach(r => r.items.forEach(i => { const e = A.exById(i.exId); if (!e) return; const n = i.sets.filter(s => s.type !== 'W').length;
-    const g = grp(e.muscle); c[g] = (c[g] || 0) + n;
-    String(e.secondary || '').split(/[,;]/).map(s => s.trim()).filter(Boolean).forEach(s => { const g2 = grp(s); if (g2 !== g) c[g2] = (c[g2] || 0) + n / 2; }); }));
+  const V = volumen(routines), c = {};
+  for (const m in V) c[m] = V[m].eff;
   return c;
+}
+// Rango de repeticiones de la guía, recortado con el del objetivo
+function repsGuia(muscle, goalReps) {
+  const g = GUIA[grp(muscle)]; if (!g) return goalReps;
+  const [a, b] = String(goalReps).split('-').map(Number);
+  if (!a || !b) return goalReps;
+  if (a >= g.reps[0] && b <= g.reps[1]) return goalReps;   // ya está dentro de la guía
+  const lo = Math.max(a, g.reps[0]), hi = Math.min(b, g.reps[1]);
+  return lo < hi ? `${lo}-${hi}` : `${g.reps[0]}-${Math.min(g.reps[1], g.reps[0] + 4)}`;
 }
 const estMin = r => Math.round(r.items.reduce((a, i) => { const rest = i.rest === '' || i.rest == null ? db().settings.rest : +i.rest; return a + i.sets.length * (40 + (i.sets.length ? rest : 0)); }, 0) / 60 + r.items.length * 1.5);
 function validate(routines, prof = {}) {
-  const out = [], ms = muscleSets(routines), ok = t => out.push({ ok: true, t }), w = t => out.push({ ok: false, t });
+  const out = [], V = volumen(routines), n = nivelDe(prof);
+  const ok = t => out.push({ ok: true, t }), w = t => out.push({ ok: false, t });
   const pat = {}; routines.forEach(r => r.items.forEach(i => { const p = tag(A.exById(i.exId)).pattern; pat[p] = (pat[p] || 0) + i.sets.filter(s => s.type !== 'W').length; }));
   const push = (pat['empuje-h'] || 0) + (pat['empuje-v'] || 0), pull = (pat['tiron-h'] || 0) + (pat['tiron-v'] || 0), legs = (pat.rodilla || 0) + (pat.cadera || 0);
-  const many = routines.length > 1, lo = many ? 6 : 2, hi = many ? 25 : 12;
-  MAJOR.forEach(m => { const n = ms[m] || 0; if (!many && !n) return; if (n < lo) w(`${m}: ${A.fmtN(n)} series ${many ? 'a la semana' : 'en la sesión'} (poco volumen)`); else if (n > hi) w(`${m}: ${A.fmtN(n)} series (mucho volumen, cuidado con la recuperación)`); });
+  const many = routines.length > 1;
+  // Volumen por músculo contra las guías. Se compara el trabajo efectivo:
+  // las series directas más la mitad de las que llegan de los multiarticulares.
+  Object.keys(GUIA).forEach(m => {
+    const v = V[m] || { dir: 0, ind: 0, eff: 0, dias: new Set() };
+    const b = bandaSes(m, n, many); if (!b) return;
+    const [lo, hi] = b;
+    const txt = `${A.fmtN(v.eff)} series${v.ind ? ` (${A.fmtN(v.dir)} directas + ${A.fmtN(v.ind)} indirectas)` : ''}`;
+    if (!many && !v.eff) return;
+    if (!v.eff) { if (many) w(`${m}: sin trabajo (la guía pide ${lo}-${hi} series a la semana)`); return; }
+    if (v.eff < lo) w(`${m}: ${txt}, por debajo de las ${lo}-${hi} de la guía`);
+    else if (v.eff > hi) w(`${m}: ${txt}, por encima de las ${lo}-${hi} de la guía`);
+    else if (many && !v.dir && v.ind) ok(`${m}: ${txt}, solo indirecto pero dentro del rango`);
+    else ok(`${m}: ${txt}, dentro de ${lo}-${hi}`);
+    if (many && v.dias.size) {
+      const f = GUIA[m].frec;
+      if (v.dias.size > f[1]) w(`${m}: lo tocas ${v.dias.size} días y la guía recomienda ${f[0] === f[1] ? f[0] : f.join('-')}`);
+    }
+  });
   if (push + pull) { const ratio = push / Math.max(1, pull); if (ratio > 1.5) w(`Mucho más empuje (${push}) que tirón (${pull}): añade remos o jalones`); else if (ratio < 0.67) w(`Mucho más tirón (${pull}) que empuje (${push})`); else ok(`Empuje y tirón equilibrados (${push} / ${pull})`); }
   if (many && !legs) w('No hay trabajo de pierna en todo el programa');
   routines.forEach(r => {
@@ -138,6 +204,19 @@ function validate(routines, prof = {}) {
   return out;
 }
 const valHtml = L => L.map(x => `<div class="sm" style="margin:4px 0;color:${x.ok ? 'var(--ok)' : 'var(--warn)'}">${x.ok ? '✓' : '⚠'} <span style="color:var(--fg,inherit)">${esc(x.t)}</span></div>`).join('');
+function volHtml(routines) {
+  const V = volumen(routines), n = nivelDe(), many = routines.length > 1;
+  const L = Object.keys(GUIA).map(m => [m, V[m] || { dir: 0, ind: 0, eff: 0 }]).filter(([, v]) => v.eff > 0);
+  if (!L.length) return '<div class="sm mut">Añade ejercicios para ver el reparto</div>';
+  const mx = Math.max(...L.map(([, v]) => v.eff));
+  return L.sort((a, b) => b[1].eff - a[1].eff).map(([m, v]) => {
+    const b = bandaDe(m, n), lim = many && b ? b : null;
+    const col = !lim ? 'var(--acc)' : v.eff < lim[0] ? 'var(--warn)' : v.eff > lim[1] ? 'var(--bad)' : 'var(--ok)';
+    return `<div class="row sm" style="gap:8px;margin:4px 0"><span style="flex:none;width:94px">${esc(m)}</span>
+      <span class="sp" style="height:9px;border-radius:9px;background:var(--card2);overflow:hidden"><span style="display:block;height:100%;width:${Math.round(v.eff / mx * 100)}%;background:${col}"></span></span>
+      <b style="flex:none">${A.fmtN(v.eff)}</b>${v.ind ? `<span class="xs mut" style="flex:none">${A.fmtN(v.dir)}+${A.fmtN(v.ind)}i</span>` : ''}${lim ? `<span class="xs mut" style="flex:none">/${lim[0]}-${lim[1]}</span>` : ''}</div>`;
+  }).join('') + (many ? '<div class="xs mut" style="margin-top:6px">Directas + indirectas (i), que cuentan la mitad. El rango es el de la guía para tu nivel.</div>' : '');
+}
 function msHtml(ms) {
   const L = Object.entries(ms).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]); if (!L.length) return '<div class="sm mut">Añade ejercicios para ver el reparto</div>';
   const mx = L[0][1];
@@ -146,11 +225,37 @@ function msHtml(ms) {
 on('editorTop', r => {
   const sameF = r.folder ? db().routines.filter(x => !x.remote && x.folder === r.folder && !!x.forUser === !!r.forUser && (x.forUser || '') === (r.forUser || '')) : [];
   return `<div class="card"><div class="row"><h3 class="sp" style="margin:0">Series por músculo</h3><span class="xs mut">≈ ${estMin(r)} min</span></div>
-    <div style="margin-top:8px">${msHtml(muscleSets([r]))}</div>
+    <div style="margin-top:8px">${volHtml([r])}</div>
     ${sameF.length > 1 ? `<div class="xs mut" style="margin-top:8px">En la carpeta “${esc(r.folder)}” (semana): ${Object.entries(muscleSets(sameF)).filter(([m]) => MAJOR.includes(m)).map(([m, n]) => esc(m) + ' ' + A.fmtN(n)).join(' · ')}</div>` : ''}
     <div class="row" style="margin-top:10px"><button class="btn-s sp" data-a="valR" data-id="${esc(r.id)}">Revisar rutina</button>${r.forUser ? `<button class="btn-s sp" data-a="previewR" data-id="${esc(r.id)}">Vista previa del usuario</button>` : ''}</div></div>`;
 });
-X.actions.valR = d => { const r = db().routines.find(x => x.id === d.id); if (!r) return; const m = A.modal(`<h2>Revisión de ${esc(r.name)}</h2>${valHtml(validate([r]))}<button class="btn btn-w" data-x="c" style="margin-top:12px">Cerrar</button>`); m.onclick = e => { if (e.target.closest('[data-x]')) A.closeModal(); }; };
+X.actions.valR = d => {
+  const r = db().routines.find(x => x.id === d.id); if (!r) return;
+  const sameF = r.folder ? db().routines.filter(x => x.folder === r.folder && !x.forUser) : [r];
+  const m = A.modal(`<h2>Revisión de ${esc(r.name)}</h2>${valHtml(validate([r]))}
+    <button class="btn btn-p btn-w" data-x="fix" style="margin-top:12px">Rediseñar según las guías</button>
+    <button class="btn btn-w" data-x="c" style="margin-top:8px">Cerrar</button>`);
+  m.onclick = e => { const x = e.target.closest('[data-x]'); if (!x) return; A.closeModal();
+    if (x.dataset.x === 'fix') redisModal(sameF.length > 1 ? sameF : [r], sameF.length > 1 ? `“${r.folder}”` : r.name); };
+};
+
+/* Enseña qué cambiaría el rediseño y solo lo aplica si se acepta */
+function redisModal(L, titulo) {
+  const prof = Object.assign({ goal: 'hipertrofia', level: 'intermedio', place: 'gimnasio', avoid: db().settings.avoid || [] }, db().settings.plan || {});
+  const { routines, log } = redesign(L, prof);
+  if (!log.length) { A.toast('Ya cuadra con las guías, no hay nada que cambiar'); return; }
+  const m = A.modal(`<div class="grab"></div><h2 style="margin:0 0 4px">Rediseñar ${esc(titulo)}</h2>
+    <div class="sm mut" style="margin-bottom:12px">Nivel ${esc(prof.level)}. Series semanales, repeticiones y frecuencia según las guías de Ángel7Real y Eneko.</div>
+    <div class="card">${log.map(t => `<div class="sm" style="margin:4px 0">· ${esc(t)}</div>`).join('')}</div>
+    <div style="margin-top:10px">${volHtml(routines)}</div>
+    <div class="row" style="margin-top:12px"><button class="btn sp" data-x="c">Dejarlo</button><button class="btn btn-p sp" data-x="ok">Aplicar</button></div>`);
+  m.onclick = e => { const x = e.target.closest('[data-x]'); if (!x) return; A.closeModal();
+    if (x.dataset.x !== 'ok') return;
+    routines.forEach(nr => { const r = db().routines.find(y => y.id === nr.id); if (r) r.items = nr.items; });
+    A.save(); A.toast(`${log.length} cambio${log.length > 1 ? 's' : ''} aplicado${log.length > 1 ? 's' : ''}`); A.route();
+  };
+}
+X.actions.redisR = d => { const r = db().routines.find(x => x.id === d.id); if (r) redisModal([r], r.name); };
 X.actions.previewR = d => {
   const r = db().routines.find(x => x.id === d.id); if (!r) return;
   const m = A.modal(`<div class="row"><h2 class="sp">Así lo verá</h2><button class="ib" data-x="c"><i class="ic ic-x"></i></button></div>
@@ -173,7 +278,10 @@ X.actions.fMenu = async d => {
   m.onclick = async ev => { const x = ev.target.closest('[data-x]'); if (!x) return; A.closeModal(); const D = db();
     if (x.dataset.x === 'dup') { const nf = ((await A.askText('Nombre de la copia', f + ' (semana 2)')) || '').trim(); if (!nf) return; if (!D.folders.includes(nf)) D.folders.push(nf); L.forEach(r => { const c = clone(r); c.id = A.uid(); c.folder = nf; D.routines.push(c); }); A.save(); A.toast('Semana copiada'); A.route(); }
     if (x.dataset.x === 'ren') { const nf = ((await A.askText('Nuevo nombre', f)) || '').trim(); if (!nf || nf === f) return; L.forEach(r => r.folder = nf === 'Mis rutinas' ? '' : nf); D.folders = D.folders.map(y => y === f ? nf : y); A.save(); A.route(); }
-    if (x.dataset.x === 'val') { const mm = A.modal(`<h2>Revisión de “${esc(f)}”</h2><div class="sm mut" style="margin-bottom:6px">${L.length} días · series por semana</div>${msHtml(muscleSets(L))}<div style="margin-top:10px">${valHtml(validate(L))}</div><button class="btn btn-w" data-x="c" style="margin-top:12px">Cerrar</button>`); mm.onclick = e => { if (e.target.closest('[data-x]')) A.closeModal(); }; }
+    if (x.dataset.x === 'val') { const mm = A.modal(`<h2>Revisión de “${esc(f)}”</h2><div class="sm mut" style="margin-bottom:6px">${L.length} días · series por semana</div>${volHtml(L)}<div style="margin-top:10px">${valHtml(validate(L))}</div>
+      <button class="btn btn-p btn-w" data-x="fix" style="margin-top:12px">Rediseñar según las guías</button>
+      <button class="btn btn-w" data-x="c" style="margin-top:8px">Cerrar</button>`);
+      mm.onclick = e => { const y = e.target.closest('[data-x]'); if (!y) return; A.closeModal(); if (y.dataset.x === 'fix') redisModal(L, `“${f}”`); }; }
     if (x.dataset.x === 'del' && await A.ask(`¿Quitar la carpeta “${f}”? Las rutinas no se borran.`)) { L.forEach(r => r.folder = ''); D.folders = D.folders.filter(y => y !== f); A.save(); A.route(); }
   };
 };
@@ -264,6 +372,77 @@ function pickFor(slot, prof, usedIds, k) {
     .sort((a, b) => b.s - a.s || a.x.name.localeCompare(b.x.name));
   return C.length ? C[k % Math.min(C.length, 3)].x : null;
 }
+// Un ejercicio nuevo con las series, repeticiones y RIR del objetivo, recortados por la guía
+function nuevoItem(e, prof, iso) {
+  const G = GOALS[(prof || {}).goal] || GOALS.hipertrofia;
+  const [n, reps, rir, rest] = iso ? G.i : G.c;
+  const N = Math.max(2, n - ((prof || {}).level === 'principiante' ? 1 : 0));
+  return { exId: e.id, rest, target: { reps: repsGuia(e.muscle, reps), rir: String(rir), rpe: '' }, cue: '', ss: '',
+    sets: [...Array(N)].map(() => ({ type: 'N', kg: '', reps: '' })) };
+}
+
+/* Ajusta las series hasta que cada músculo cae dentro del rango de la guía:
+   quita de lo que sobra y añade a lo que falta, contando el trabajo indirecto.
+   Devuelve la lista de cambios, en texto, para poder enseñarla antes de aplicar. */
+function fitVolume(routines, prof) {
+  const n = nivelDe(prof), log = [], many = routines.length > 1, MAX_EJ = 9;
+  const nSets = it => it.sets.filter(s => s.type !== 'W').length;
+  const addSet = it => { const b = it.sets.filter(s => s.type !== 'W').slice(-1)[0] || { kg: '', reps: '' }; it.sets.push({ type: 'N', kg: b.kg, reps: b.reps }); };
+  const delSet = it => { for (let k = it.sets.length - 1; k >= 0; k--) if (it.sets[k].type !== 'W') { it.sets.splice(k, 1); return true; } return false; };
+  const deM = m => { const L = []; routines.forEach(r => r.items.forEach(it => { const e = A.exById(it.exId); if (e && grp(e.muscle) === m) L.push({ r, it }); })); return L; };
+  for (let pass = 0; pass < 14; pass++) {
+    const V = volumen(routines); let tocado = false;
+    for (const m of Object.keys(GUIA)) {
+      const b = bandaSes(m, n, many); if (!b) continue;
+      const v = V[m] || { eff: 0 }, L = deM(m);
+      if (!v.eff && !many) continue;   // en un solo día no se añaden músculos que no entrena
+      if (v.eff > b[1]) {
+        const t = L.filter(x => nSets(x.it) > 2).sort((a, c) => nSets(c.it) - nSets(a.it))[0];
+        if (t && delSet(t.it)) { log.push(`−1 serie de ${A.exName(t.it.exId)}: ${m} se pasaba de ${b[1]}`); tocado = true; }
+        else {
+          // Ya no se puede recortar más: si los multiarticulares cubren el músculo, sobra el aislamiento
+          const iso = L.filter(x => tag(A.exById(x.it.exId)).pattern === 'aislamiento').sort((a, c) => nSets(a.it) - nSets(c.it))[0];
+          if (iso && v.eff - nSets(iso.it) >= b[0]) {
+            iso.r.items.splice(iso.r.items.indexOf(iso.it), 1);
+            log.push(`− ${A.exName(iso.it.exId)}: el ${m} ya lo cubren los multiarticulares`); tocado = true;
+          }
+        }
+      } else if (v.eff < b[0]) {
+        const t = L.filter(x => nSets(x.it) < 5).sort((a, c) => nSets(a.it) - nSets(c.it))[0];
+        if (t) { addSet(t.it); log.push(`+1 serie de ${A.exName(t.it.exId)}: faltaba ${m}`); tocado = true; }
+        else {
+          const usados = new Set(); routines.forEach(r => r.items.forEach(i => usados.add(i.exId)));
+          const e = pickFor(['aislamiento', m], prof || {}, usados, pass) || pickFor(['core'], prof || {}, usados, pass);
+          const r = routines.filter(x => x.items.length < MAX_EJ).sort((a, c) => a.items.length - c.items.length)[0];
+          if (e && grp(e.muscle) === m && r) { r.items.push(nuevoItem(e, prof, true)); log.push(`+ ${e.name} en ${r.name}: no había nada de ${m}`); tocado = true; }
+        }
+      }
+    }
+    if (!tocado) break;
+  }
+  return log;
+}
+
+/* Rediseña rutinas que ya existen: ajusta las repeticiones al rango de la guía,
+   cambia lo que choca con una lesión y corrige el volumen. No toca el original. */
+function redesign(routines, prof) {
+  const R = clone(routines), log = [];
+  R.forEach(r => r.items.forEach(it => {
+    const e = A.exById(it.exId); if (!e) return;
+    const t = Object.assign({ reps: '', rir: '', rpe: '' }, it.target || {});
+    const base = t.reps || (GOALS[(prof || {}).goal] || GOALS.hipertrofia).c[1];
+    const nr = repsGuia(e.muscle, base);
+    if (nr !== t.reps) { it.target = Object.assign(t, { reps: nr }); log.push(`${e.name}: repeticiones a ${nr}, el rango de la guía`); }
+    const mal = tag(e).avoid.filter(a => ((prof || {}).avoid || []).includes(a));
+    if (mal.length) {
+      const alt = alternatives(it.exId, { avoid: prof.avoid, place: prof.place })[0];
+      if (alt) { log.push(`${e.name} → ${alt.name}: mejor para tu ${INJ[mal[0]].toLowerCase()}`); it.exId = alt.id; }
+    }
+  }));
+  log.push(...fitVolume(R, prof));
+  return { routines: R, log };
+}
+
 function generate(prof) {
   const days = SPLITS[prof.days] || SPLITS[3], G = GOALS[prof.goal] || GOALS.hipertrofia, used = new Set(), out = [];
   days.forEach(([name, key], di) => {
@@ -272,13 +451,15 @@ function generate(prof) {
       let slots = [slot]; if (prof.focus && si === DAYS[key].length - 1 && slot[0] === 'aislamiento') slots = [['aislamiento', prof.focus]];
       const FB = { 'empuje-v': ['empuje-h'], 'empuje-h': ['aislamiento', 'Pecho'], 'tiron-v': ['tiron-h'], 'tiron-h': ['tiron-v'], rodilla: ['cadera'], cadera: ['rodilla'] };
       const e = pickFor(slots[0], prof, used, di + si) || (FB[slots[0][0]] && pickFor(FB[slots[0][0]], prof, used, di + si)); if (!e) return; used.add(e.id);
-      const iso = ['aislamiento', 'core'].includes(slot[0]), [n, reps, rir, rest] = iso ? G.i : G.c;
-      const N = Math.max(2, n - (prof.level === 'principiante' ? 1 : 0));
-      items.push({ exId: e.id, rest, target: { reps, rir: String(rir), rpe: '' }, cue: '', ss: '', sets: [...Array(!iso && si === 0 ? 2 : 0)].map(() => ({ type: 'W', kg: '', reps: '' })).concat([...Array(N)].map(() => ({ type: 'N', kg: '', reps: '' }))) });
+      const iso = ['aislamiento', 'core'].includes(slot[0]);
+      const it = nuevoItem(e, prof, iso);
+      if (!iso && si === 0) it.sets = [{ type: 'W', kg: '', reps: '' }, { type: 'W', kg: '', reps: '' }].concat(it.sets);
+      items.push(it);
     });
     const fit = fitTime(items, prof.min || 60);
     out.push({ id: A.uid(), name: `Día ${di + 1} · ${name}`, folder: '', items: fit.items, notes: `${G.label}. Sube el peso cuando hagas el máximo del rango con el RIR indicado.` });
   });
+  fitVolume(out, prof);   // cuadra las series semanales con los rangos de la guía
   return out;
 }
 let plan = null, prof = null;
@@ -423,5 +604,5 @@ on('settings', () => `<div class="card"><h3>Ejercicios que te dejas</h3>
   <div class="xs mut" style="margin-top:6px">Se añaden al final de esa rutina solo una vez; al hacerlos desaparecen y la rutina se queda como estaba.</div></div>`);
 X.actions.movePend = (d, el) => { db().settings.movePend = !!el.checked; A.save(); A.toast(el.checked ? 'Te preguntaré al terminar' : 'No te lo preguntaré más'); };
 
-A.Programa = { tag, alternatives, validate, muscleSets, fitTime, adaptPlace, generate, estMin, PLACES, PAT, INJ, grp, MAJOR, famOf, pickDay, dayList, pendOf };
+A.Programa = { tag, alternatives, validate, muscleSets, volumen, fitVolume, redesign, GUIA, bandaDe, bandaSes, nivelDe, repsGuia, fitTime, adaptPlace, generate, estMin, PLACES, PAT, INJ, grp, MAJOR, famOf, pickDay, dayList, pendOf };
 })();

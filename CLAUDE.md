@@ -23,6 +23,7 @@ node --check server.js public/app.js       # comprobación rápida de sintaxis
 - Sin frameworks, sin build y sin dependencias npm en la app.
 - Escapar con `esc()` todo dato que se meta en HTML. Nada de `onclick` ni scripts en línea (los bloquea la CSP): usar `data-a="accion"`.
 - Los pesos se guardan siempre en kg; se convierten al mostrar (`fW`, `toU`, `fromU`). Las distancias de cardio, en metros.
+- El volumen se cuenta con `volumen()`: series directas + la mitad de las indirectas, contra la tabla `GUIA` (series semanales por músculo y nivel). No volver al conteo plano.
 - El menú inferior flota sobre el contenido: cualquier pantalla nueva necesita el hueco de abajo que ya da `main` (no quitarlo).
 - Al cambiar algo de `public/`, subir el número de `CACHE` en `public/sw.js`.
 - Lo que una cuenta enseña a otra pasa por `clean()` en el servidor y respeta los ajustes de privacidad (`shareOf`).

@@ -33,6 +33,10 @@ entrada manual (cinta o bici estática), e importación y exportación de GPX.
 que entrene ese músculo o uno de su familia (un bíceps va a un día de espalda, no a uno de pierna). Aparecen al final de esa rutina
 marcados como pendientes, y desaparecen en cuanto se hacen; la rutina original no se toca. Se desactiva en Configuración.
 
+**Rutinas según las guías:** las series semanales por músculo y nivel, los rangos de repeticiones y la frecuencia salen de la
+guía de Ángel7Real. El volumen se cuenta separando el trabajo directo del indirecto (un remo suma media serie al bíceps), el
+generador cuadra el plan con esos rangos y hay un rediseño automático que arregla una rutina ya hecha explicando cada cambio.
+
 ## Pendiente (necesita algo que no se puede hacer solo con código)
 
 - **Pagos y suscripciones:** hace falta una cuenta de Stripe (o similar), claves y aspectos legales/fiscales.
@@ -47,4 +51,5 @@ marcados como pendientes, y desaparecen en cuanto se hacen; la rutina original n
 - **Apple Health / Google Fit y Apple Watch:** solo desde una app nativa.
 - **Vídeos propios de cada ejercicio:** hay que grabarlos o licenciarlos.
 - **Rutinas con IA generativa:** el generador actual es por reglas; usar un modelo de lenguaje requiere una clave de API y coste por uso.
-- **Reglas de un entrenador experto:** las plantillas del generador y los umbrales del validador son orientativos; conviene que los revise un entrenador.
+- **Reglas de un entrenador experto:** las plantillas de los días (qué patrón va en cada hueco) siguen siendo criterio propio; los volúmenes y rangos ya salen de las guías.
+- **Elegir el ejercicio concreto como en las guías:** hoy se escoge por patrón, material y nivel. Las guías listan ejercicios preferidos por músculo (y en la de Ángel7Real están en imágenes), que habría que teclear a mano para usarlos.
