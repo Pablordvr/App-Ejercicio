@@ -20,6 +20,9 @@ public/
   imagenes.js    Fotos de ejercicios de free-exercise-db (licencia Unlicense)
   sw.js          Service worker (funciona sin conexión)
 tests/           Pruebas de extremo a extremo con Playwright
+odd/tasks/       Un documento por cada cambio grande (requisitos, tareas y registro)
+MEMORIA.md       Decisiones y trampas que no se ven en el código
+.claude/         Subagente verificador y archivos que Claude Code no puede abrir (.env, claves)
 Dockerfile       Imagen completa (node:24-alpine)
 ```
 
@@ -37,8 +40,11 @@ Variables: `PORT` (80), `DATA_DIR` (`/data`), `PUBLIC_DIR` (`./public`). No hay 
 
 ```bash
 pip install playwright && playwright install chromium
-sh tests/run.sh   # arranca un servidor con base de datos vacía para cada prueba
+sh tests/run.sh          # todas; un servidor con base de datos vacía para cada una
+sh tests/run.sh guias    # solo una (o varias, separadas por espacios)
 ```
+
+Termina con error si alguna falla. Cómo se trabaja en el proyecto (tamaño, pruebas primero, riesgo): `CLAUDE.md`, «Forma de trabajar».
 
 - `t10` a `t13`: cuentas e invitaciones, rutinas de entrenador, entreno (RIR, récords, kg/lb) y los bloques 2 a 6.
 - `sec3`, `sec4`: XSS entre cuentas, límites de login y sesiones.
