@@ -11,7 +11,7 @@ Lee `CLAUDE.md` y, si te lo dan, el documento de `odd/tasks/` entero, registro i
 ## Cómo
 
 1. Trabaja en una copia: `mktemp -d`, copia el repositorio sin `.git` y usa ahí tu propio `DATA_DIR` y un `PORT` libre. Si necesitas la versión anterior, `git archive <commit> | tar -x -C <otra carpeta temporal>`. No cambies nada en el repositorio ni uses datos reales.
-2. De cada requisito saca tus propias comprobaciones: un caso normal, los límites (vacío, cero, repetido, mal formado, fuera de rango) y los mensajes de error exactos si se pidieron.
+2. No repitas la suite entera que ya se haya pasado: como mucho, la prueba de lo tocado. De cada requisito saca tus propias comprobaciones: un caso normal, los límites (vacío, cero, repetido, mal formado, fuera de rango) y los mensajes de error exactos si se pidieron.
 3. Según el riesgo:
    - **Datos:** abre con la versión nueva una base creada con la anterior y comprueba que no se pierde ni cambia nada. Una petición rechazada no debe modificar lo guardado.
    - **Seguridad:** prueba con otra cuenta, sin sesión y con otro rol. Mete HTML en los textos que ve otra persona.
